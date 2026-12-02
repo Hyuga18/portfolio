@@ -1,3 +1,5 @@
+import { Reveal } from "@/components/Reveal";
+
 export function Education() {
   return (
     <section
@@ -6,13 +8,13 @@ export function Education() {
       className="py-16 sm:py-20"
     >
       <div className="page-wrap grid gap-10 lg:grid-cols-12 lg:items-start lg:gap-12">
-        <div className="lg:col-span-4">
+        <Reveal delay={0} className="lg:col-span-4">
           <h2 id="education-heading" className="type-display text-ink">
             Education
           </h2>
-        </div>
+        </Reveal>
 
-        <div className="space-y-2 lg:col-span-4">
+        <Reveal delay={1} className="space-y-2 lg:col-span-4">
           <h3 className="type-subhead text-ink">
             BS in Information Technology
           </h3>
@@ -22,9 +24,9 @@ export function Education() {
           <p className="text-base text-muted">
             Graduating March 2027 · GPA 3.50/4.00
           </p>
-        </div>
+        </Reveal>
 
-        <div className="space-y-4 lg:col-span-4">
+        <Reveal delay={2} className="space-y-4 lg:col-span-4">
           <div>
             <p className="text-base font-semibold text-ink">
               Head Technical Director, Central Student Council
@@ -37,7 +39,7 @@ export function Education() {
             </p>
             <p className="text-base text-muted">2025–2026</p>
           </div>
-        </div>
+        </Reveal>
       </div>
     </section>
   );

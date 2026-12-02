@@ -146,7 +146,7 @@ export function ThemeToggle() {
       type="button"
       onClick={() => persistThemeChoice(nextThemeChoice(choice))}
       aria-label={aria}
-      className="inline-flex min-h-11 min-w-28 cursor-pointer items-center justify-center gap-2 rounded-none bg-surface px-3.5 text-base font-semibold leading-none text-ink transition-[scale,background-color,color] duration-150 ease-out hover:bg-accent hover:text-accent-ink active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100"
+      className="inline-flex min-h-11 min-w-28 cursor-pointer items-center justify-center gap-2 rounded-none bg-surface px-3.5 text-base font-semibold leading-none text-ink transition-[scale,background-color,color] duration-100 ease-out hover:bg-accent hover:text-accent-ink active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100"
     >
       <ThemeIcon choice={choice} />
       <span>{text}</span>

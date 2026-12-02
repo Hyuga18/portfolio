@@ -146,7 +146,7 @@
     line-height: 1;
     color: var(--accent-ink);
     transition:
-      scale 150ms ease-out,
+      scale 100ms ease-out,
       opacity 150ms ease-out;
   }
 
@@ -183,6 +183,57 @@
 
     .btn-primary:active {
       scale: 1;
+    }
+  }
+
+  html.js [data-reveal] {
+    --reveal-delay: 0ms;
+  }
+
+  html.js [data-reveal][data-reveal-delay="1"] {
+    --reveal-delay: 75ms;
+  }
+
+  html.js [data-reveal][data-reveal-delay="2"] {
+    --reveal-delay: 150ms;
+  }
+
+  html.js [data-reveal]:not([data-revealed]) {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+
+  html.js [data-reveal][data-revealed] {
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 600ms cubic-bezier(0.16, 1, 0.3, 1) var(--reveal-delay),
+      transform 600ms cubic-bezier(0.16, 1, 0.3, 1) var(--reveal-delay);
+  }
+
+  html.js [data-reveal]:not([data-revealed]) [data-reveal-scale] {
+    transform: scale(1.03);
+  }
+
+  html.js [data-reveal][data-revealed] [data-reveal-scale] {
+    transform: none;
+    transition: transform 600ms cubic-bezier(0.16, 1, 0.3, 1) var(--reveal-delay);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html.js [data-reveal]:not([data-revealed]) {
+      transform: none;
+    }
+
+    html.js [data-reveal][data-revealed] {
+      transform: none;
+      transition: opacity 300ms ease;
+    }
+
+    html.js [data-reveal]:not([data-revealed]) [data-reveal-scale],
+    html.js [data-reveal][data-revealed] [data-reveal-scale] {
+      transform: none;
+      transition: none;
     }
   }
 }

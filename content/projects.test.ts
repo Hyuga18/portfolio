@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PERSON, SITE_URL, resolveSiteUrl } from "@/lib/site";
 import {
@@ -110,5 +112,16 @@ describe("site and project data", () => {
     const serialized = JSON.stringify({ PERSON, PROJECTS });
     expect(serialized).not.toContain("976");
     expect(serialized).not.toMatch(/(?:\+63|0)[\s-]*9\d{2}/);
+  });
+
+  it("has committed screenshot files in public/ for every case-study project", () => {
+    for (const project of PROJECTS.filter((item) => item.caseStudy)) {
+      const filePath = path.join(
+        process.cwd(),
+        "public",
+        project.screenshot.src.replace(/^\/+/, ""),
+      );
+      expect(existsSync(filePath)).toBe(true);
+    }
   });
 });
