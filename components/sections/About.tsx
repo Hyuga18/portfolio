@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { Reveal } from "@/components/Reveal";
 import { publicAssetExists } from "@/lib/public-asset";
 
 const SKILL_GROUPS = [
@@ -50,36 +51,42 @@ export function About() {
       className="surface-band py-20 sm:py-28"
     >
       <div className="page-wrap">
-        <h2 id="about-heading" className="type-display text-ink">
-          About and skills
-        </h2>
+        <Reveal delay={0}>
+          <h2 id="about-heading" className="type-display text-ink">
+            About and skills
+          </h2>
+        </Reveal>
 
         <div className="mt-14 grid gap-12 lg:mt-20 lg:grid-cols-12 lg:gap-16">
           <div className="space-y-8 lg:col-span-5">
             {/* Portrait slot: renders /me-portrait.jpg or /me.png once added in Task 5 */}
             {portraitSrc && (
-              <div className="ground-band relative aspect-[4/5] w-full max-w-sm overflow-hidden">
-                <Image
-                  src={portraitSrc}
-                  alt="Portrait of Meinard Ga"
-                  fill
-                  sizes="(min-width: 448px) 24rem, calc(100vw - 2.5rem)"
-                  className="object-cover object-top"
-                />
-              </div>
+              <Reveal delay={2}>
+                <div className="ground-band relative aspect-[4/5] w-full max-w-sm overflow-hidden">
+                  <Image
+                    src={portraitSrc}
+                    alt="Portrait of Meinard Ga"
+                    fill
+                    sizes="(min-width: 448px) 24rem, calc(100vw - 2.5rem)"
+                    className="object-cover object-top"
+                  />
+                </div>
+              </Reveal>
             )}
 
             {/* DRAFT: Meinard writes this */}
-            <p className="max-w-prose text-lg leading-[1.55] text-ink">
-              I am a full-stack developer completing a BS in Information
-              Technology in March 2027, with internship experience at Tito
-              Solutions shipping features across a Jira-style tracker, an HRIS,
-              and an awards platform. I build with React and Next.js on the
-              frontend and NestJS and PostgreSQL behind them.
-            </p>
+            <Reveal delay={1}>
+              <p className="max-w-prose text-lg leading-[1.55] text-ink">
+                I am a full-stack developer completing a BS in Information
+                Technology in March 2027, with internship experience at Tito
+                Solutions shipping features across a Jira-style tracker, an
+                HRIS, and an awards platform. I build with React and Next.js on
+                the frontend and NestJS and PostgreSQL behind them.
+              </p>
+            </Reveal>
           </div>
 
-          <div className="space-y-10 lg:col-span-7">
+          <Reveal delay={1} className="space-y-10 lg:col-span-7">
             <dl className="space-y-6">
               {SKILL_GROUPS.map((group) => (
                 <div
@@ -99,7 +106,7 @@ export function About() {
             <p className="text-base leading-[1.55] text-muted">
               {CERTIFICATIONS}
             </p>
-          </div>
+          </Reveal>
         </div>
       </div>
     </section>

@@ -8,7 +8,7 @@ describe("Work section", () => {
     vi.unstubAllEnvs();
   });
 
-  it("renders featured draft case studies in development with accessible links and safe external rel", () => {
+  it("renders featured projects with screenshots, case-study links, and safe external links in development", () => {
     vi.stubEnv("NODE_ENV", "development");
 
     render(<Work />);
@@ -22,6 +22,8 @@ describe("Work section", () => {
     expect(
       screen.getByRole("heading", { level: 3, name: "CSC L.I.V.E." }),
     ).toBeDefined();
+
+    expect(screen.getAllByRole("img")).toHaveLength(2);
 
     const caseStudyLinks = screen.getAllByRole("link", {
       name: "Read the case study",
@@ -44,22 +46,26 @@ describe("Work section", () => {
       expect(link.getAttribute("rel")).toContain("noopener");
       expect(link.getAttribute("aria-describedby")).toMatch(/^project-/);
     }
-
-    // Screenshots do not exist in public/ yet (Task 9), so no broken <img> renders.
-    expect(screen.queryAllByRole("img")).toHaveLength(0);
   });
 
-  it("hides draft case studies in production while keeping non-case-study work", () => {
+  it("shows featured project screenshots and live links in production while hiding draft case-study links", () => {
     vi.stubEnv("NODE_ENV", "production");
 
     render(<Work />);
 
     expect(
-      screen.queryByRole("heading", { level: 3, name: "AniUgnay" }),
-    ).toBeNull();
+      screen.getByRole("heading", { level: 3, name: "AniUgnay" }),
+    ).toBeDefined();
+    expect(
+      screen.getByRole("heading", { level: 3, name: "Brewscout" }),
+    ).toBeDefined();
+    expect(screen.getAllByRole("img")).toHaveLength(2);
     expect(
       screen.queryByRole("link", { name: "Read the case study" }),
     ).toBeNull();
+    expect(
+      screen.getAllByRole("link", { name: "Open the live site" }),
+    ).toHaveLength(2);
     expect(
       screen.getByRole("heading", { level: 3, name: "CSC L.I.V.E." }),
     ).toBeDefined();

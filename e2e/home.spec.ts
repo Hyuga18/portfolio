@@ -81,6 +81,22 @@ test.describe("home page structure and links", () => {
     );
     expect(hasHorizontalOverflow).toBe(false);
 
+    const images = page.locator("main img");
+    await expect(images).toHaveCount(5);
+    for (let i = 0; i < 5; i += 1) {
+      const img = images.nth(i);
+      await img.scrollIntoViewIfNeeded();
+      await expect
+        .poll(() =>
+          img.evaluate(
+            (el) =>
+              (el as HTMLImageElement).complete &&
+              (el as HTMLImageElement).naturalWidth > 0,
+          ),
+        )
+        .toBe(true);
+    }
+
     expect(errors).toEqual([]);
   });
 
@@ -97,6 +113,62 @@ test.describe("home page structure and links", () => {
     await copyButton.click();
 
     await expect(page.getByRole("status")).toHaveText("Copied");
+    expect(errors).toEqual([]);
+  });
+
+  test("reveals below-the-fold sections with 24px rise on scroll", async ({
+    page,
+  }) => {
+    const errors = trackPageErrors(page);
+    await page.goto("/");
+
+    const contactReveal = page.locator("#contact [data-reveal]").first();
+    await expect(contactReveal).toHaveCount(1);
+    await expect(contactReveal).not.toHaveAttribute("data-revealed");
+
+    const beforeScroll = await contactReveal.evaluate((el) => {
+      const style = getComputedStyle(el);
+      return { opacity: style.opacity, transform: style.transform };
+    });
+    expect(beforeScroll.opacity).toBe("0");
+    expect(beforeScroll.transform).toBe("matrix(1, 0, 0, 1, 0, 24)");
+
+    await contactReveal.scrollIntoViewIfNeeded();
+    await expect(contactReveal).toHaveAttribute("data-revealed", "");
+    await expect
+      .poll(() => contactReveal.evaluate((el) => getComputedStyle(el).opacity))
+      .toBe("1");
+    await expect
+      .poll(() =>
+        contactReveal.evaluate((el) => getComputedStyle(el).transform),
+      )
+      .toBe("none");
+
+    expect(errors).toEqual([]);
+  });
+
+  test("fades without rise under reduced motion", async ({ page }) => {
+    const errors = trackPageErrors(page);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+
+    const contactReveal = page.locator("#contact [data-reveal]").first();
+    await expect(contactReveal).toHaveCount(1);
+    await expect(contactReveal).not.toHaveAttribute("data-revealed");
+
+    const beforeScroll = await contactReveal.evaluate((el) => {
+      const style = getComputedStyle(el);
+      return { opacity: style.opacity, transform: style.transform };
+    });
+    expect(beforeScroll.opacity).toBe("0");
+    expect(beforeScroll.transform).toBe("none");
+
+    await contactReveal.scrollIntoViewIfNeeded();
+    await expect(contactReveal).toHaveAttribute("data-revealed", "");
+    await expect
+      .poll(() => contactReveal.evaluate((el) => getComputedStyle(el).opacity))
+      .toBe("1");
+
     expect(errors).toEqual([]);
   });
 });
