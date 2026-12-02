@@ -1,0 +1,50 @@
+import { CopyEmail } from "@/components/CopyEmail";
+import { PERSON } from "@/lib/site";
+
+export function Contact() {
+  return (
+    <section
+      id="contact"
+      aria-labelledby="contact-heading"
+      className="surface-band py-20 sm:py-28"
+    >
+      <div className="page-wrap">
+        <h2 id="contact-heading" className="type-display text-ink">
+          Contact
+        </h2>
+
+        <div className="mt-10 sm:mt-14">
+          <CopyEmail email={PERSON.email} />
+        </div>
+
+        <ul className="mt-12 flex flex-wrap items-center gap-x-8 gap-y-4">
+          <li>
+            <a href={PERSON.cvPath} download className="link-action">
+              Download CV
+            </a>
+          </li>
+          <li>
+            <a
+              href={PERSON.linkedin}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="link-action"
+            >
+              LinkedIn
+            </a>
+          </li>
+          <li>
+            <a
+              href={PERSON.github}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="link-action"
+            >
+              GitHub
+            </a>
+          </li>
+        </ul>
+      </div>
+    </section>
+  );
+}

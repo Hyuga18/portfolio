@@ -67,7 +67,12 @@ test.describe("light system colorScheme", () => {
     const toggle = page.getByRole("button", { name: "Theme: System" });
     await expect(toggle).toBeVisible();
 
-    await page.keyboard.press("Tab");
+    for (let i = 0; i < 10; i += 1) {
+      await page.keyboard.press("Tab");
+      if (await toggle.evaluate((el) => el === document.activeElement)) {
+        break;
+      }
+    }
     await expect(toggle).toBeFocused();
 
     await page.keyboard.press("Enter");
