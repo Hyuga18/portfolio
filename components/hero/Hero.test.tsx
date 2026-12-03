@@ -5,6 +5,8 @@ import { Hero } from "./Hero";
 describe("Hero", () => {
   afterEach(() => {
     cleanup();
+    window.sessionStorage.clear();
+    delete document.documentElement.dataset.openingSkipped;
   });
 
   it("renders the Poster heading, portrait, intro copy, and primary actions", () => {
@@ -35,6 +37,18 @@ describe("Hero", () => {
     const cvLink = screen.getByRole("link", { name: "Download CV" });
     expect(cvLink.getAttribute("href")).toBe("/Meinard_Ga_Resume.pdf");
     expect(cvLink.hasAttribute("download")).toBe(true);
+
+    const stackBox = document.querySelector(".hero-stack-box");
+    expect(stackBox?.getAttribute("aria-hidden")).toBeNull();
+    expect(
+      screen.getByRole("img", {
+        name: "The Stack: three layers, interface on top, API in the middle, data at the base.",
+      }),
+    ).toBeDefined();
+  });
+
+  it("hides the placement container when stack is explicitly null", () => {
+    render(<Hero stack={null} />);
 
     const stackBox = document.querySelector(".hero-stack-box");
     expect(stackBox?.getAttribute("aria-hidden")).toBe("true");

@@ -90,7 +90,7 @@ test.describe("home page structure and links", () => {
     );
     expect(hasHorizontalOverflow).toBe(false);
 
-    const images = page.locator("main img");
+    const images = page.locator('main img:not([src*="stack-still"])');
     await expect(images).toHaveCount(7);
     for (let i = 0; i < 7; i += 1) {
       const img = images.nth(i);
@@ -105,6 +105,9 @@ test.describe("home page structure and links", () => {
         )
         .toBe(true);
     }
+
+    const devRouteResponse = await request.get("/dev/stack-still");
+    expect(devRouteResponse.status()).toBe(404);
 
     expect(errors).toEqual([]);
   });

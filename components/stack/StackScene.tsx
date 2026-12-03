@@ -83,7 +83,7 @@ const StackEnvironment = memo(function StackEnvironment({
 }) {
   const isDark = theme === "dark";
   return (
-    <Environment key={theme} resolution={256} frames={1}>
+    <Environment key={theme} resolution={64} frames={1}>
       <Lightformer
         form="rect"
         intensity={isDark ? 0.65 : 2.6}

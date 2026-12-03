@@ -125,14 +125,19 @@ describe("site and project data", () => {
     }
   });
 
-  it("has committed portrait, rim mask, and CV assets in public/", () => {
+  it("has committed portrait, rim mask, Stack stills, OG image, and CV assets", () => {
     for (const asset of [
       "me.png",
       "me-rim.png",
       "me-portrait.jpg",
+      "stack-still-light.png",
+      "stack-still-dark.png",
       PERSON.cvPath.replace(/^\/+/, ""),
     ]) {
       expect(existsSync(path.join(process.cwd(), "public", asset))).toBe(true);
     }
+    expect(existsSync(path.join(process.cwd(), "app/opengraph-image.png"))).toBe(
+      true,
+    );
   });
 });
