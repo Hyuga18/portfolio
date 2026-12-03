@@ -1,11 +1,11 @@
 import { Nav } from "@/components/Nav";
+import { Hero } from "@/components/hero/Hero";
 import { About } from "@/components/sections/About";
 import { Contact } from "@/components/sections/Contact";
 import { Education } from "@/components/sections/Education";
 import { Experience } from "@/components/sections/Experience";
 import { Footer } from "@/components/sections/Footer";
 import { Work } from "@/components/sections/Work";
-import { PERSON } from "@/lib/site";
 
 export default function Home() {
   return (
@@ -20,27 +20,7 @@ export default function Home() {
       <Nav />
 
       <main id="main-content" className="flex-1">
-        {/* Temporary static hero until Task 5 builds components/hero/Hero.tsx */}
-        <section
-          aria-labelledby="hero-heading"
-          className="page-wrap flex min-h-[75svh] flex-col justify-end pb-16 pt-12"
-        >
-          <h1 id="hero-heading" className="type-poster text-ink">
-            {PERSON.name}
-          </h1>
-          <p className="mt-6 max-w-prose text-lg font-semibold text-muted">
-            {PERSON.role} · {PERSON.availability}
-          </p>
-          <div className="mt-8 flex flex-wrap items-center gap-6">
-            <a href="#work" className="btn-primary">
-              See selected work
-            </a>
-            <a href={PERSON.cvPath} download className="link-action">
-              Download CV
-            </a>
-          </div>
-        </section>
-
+        <Hero />
         <Work />
         <Experience />
         <About />

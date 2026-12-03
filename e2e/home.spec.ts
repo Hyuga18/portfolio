@@ -14,6 +14,7 @@ function trackPageErrors(page: Page): string[] {
 test.describe("home page structure and links", () => {
   test("has one h1 named Meinard Ga, section h2s, <=5 type sizes, valid links, and no phone number", async ({
     page,
+    request,
   }) => {
     const errors = trackPageErrors(page);
     await page.goto("/");
@@ -21,6 +22,14 @@ test.describe("home page structure and links", () => {
     const h1s = page.getByRole("heading", { level: 1 });
     await expect(h1s).toHaveCount(1);
     await expect(h1s.first()).toHaveAccessibleName("Meinard Ga");
+
+    await expect(
+      page.getByText("React and Next.js in front, NestJS and Postgres behind."),
+    ).toBeVisible();
+
+    const cvResponse = await request.get("/Meinard_Ga_Resume.pdf");
+    expect(cvResponse.status()).toBe(200);
+    expect(cvResponse.headers()["content-type"]).toContain("application/pdf");
 
     for (const id of ["work", "experience", "about", "education", "contact"]) {
       const h2 = page.locator(`#${id} h2`);
@@ -82,8 +91,8 @@ test.describe("home page structure and links", () => {
     expect(hasHorizontalOverflow).toBe(false);
 
     const images = page.locator("main img");
-    await expect(images).toHaveCount(5);
-    for (let i = 0; i < 5; i += 1) {
+    await expect(images).toHaveCount(7);
+    for (let i = 0; i < 7; i += 1) {
       const img = images.nth(i);
       await img.scrollIntoViewIfNeeded();
       await expect
@@ -96,6 +105,33 @@ test.describe("home page structure and links", () => {
         )
         .toBe(true);
     }
+
+    expect(errors).toEqual([]);
+  });
+
+  test("activates the hero rim light in dark mode only", async ({ page }) => {
+    const errors = trackPageErrors(page);
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.goto("/");
+
+    const rim = page.locator(".hero-rim-light");
+    await expect(rim).toHaveCount(1);
+    await expect
+      .poll(() => rim.evaluate((el) => getComputedStyle(el).opacity))
+      .toBe("0");
+
+    await page.emulateMedia({ colorScheme: "dark" });
+    await expect
+      .poll(() => rim.evaluate((el) => Number(getComputedStyle(el).opacity)))
+      .toBeCloseTo(0.55, 2);
+
+    await page.getByRole("button", { name: "Theme: System" }).click();
+    await expect(
+      page.getByRole("button", { name: "Theme: Light" }),
+    ).toBeVisible();
+    await expect
+      .poll(() => rim.evaluate((el) => getComputedStyle(el).opacity))
+      .toBe("0");
 
     expect(errors).toEqual([]);
   });

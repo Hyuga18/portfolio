@@ -1,6 +1,5 @@
 import Image from "next/image";
 import { Reveal } from "@/components/Reveal";
-import { publicAssetExists } from "@/lib/public-asset";
 
 const SKILL_GROUPS = [
   {
@@ -31,19 +30,7 @@ const SKILL_GROUPS = [
 const CERTIFICATIONS =
   "Certifications (Certiport): Generative AI Foundations (2026), Network Security (2026), Networking (2024), HTML and CSS (2024).";
 
-function resolvePortraitSrc(): string | null {
-  if (publicAssetExists("/me-portrait.jpg")) {
-    return "/me-portrait.jpg";
-  }
-  if (publicAssetExists("/me.png")) {
-    return "/me.png";
-  }
-  return null;
-}
-
 export function About() {
-  const portraitSrc = resolvePortraitSrc();
-
   return (
     <section
       id="about"
@@ -59,20 +46,17 @@ export function About() {
 
         <div className="mt-14 grid gap-12 lg:mt-20 lg:grid-cols-12 lg:gap-16">
           <div className="space-y-8 lg:col-span-5">
-            {/* Portrait slot: renders /me-portrait.jpg or /me.png once added in Task 5 */}
-            {portraitSrc && (
-              <Reveal delay={2}>
-                <div className="ground-band relative aspect-[4/5] w-full max-w-sm overflow-hidden">
-                  <Image
-                    src={portraitSrc}
-                    alt="Portrait of Meinard Ga"
-                    fill
-                    sizes="(min-width: 448px) 24rem, calc(100vw - 2.5rem)"
-                    className="object-cover object-top"
-                  />
-                </div>
-              </Reveal>
-            )}
+            <Reveal delay={2}>
+              <div className="ground-band relative aspect-[4/5] w-full max-w-sm overflow-hidden">
+                <Image
+                  src="/me-portrait.jpg"
+                  alt="Portrait of Meinard Ga"
+                  fill
+                  sizes="(min-width: 448px) 24rem, calc(100vw - 2.5rem)"
+                  className="object-cover object-top"
+                />
+              </div>
+            </Reveal>
 
             {/* DRAFT: Meinard writes this */}
             <Reveal delay={1}>

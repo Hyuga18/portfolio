@@ -124,4 +124,15 @@ describe("site and project data", () => {
       expect(existsSync(filePath)).toBe(true);
     }
   });
+
+  it("has committed portrait, rim mask, and CV assets in public/", () => {
+    for (const asset of [
+      "me.png",
+      "me-rim.png",
+      "me-portrait.jpg",
+      PERSON.cvPath.replace(/^\/+/, ""),
+    ]) {
+      expect(existsSync(path.join(process.cwd(), "public", asset))).toBe(true);
+    }
+  });
 });
