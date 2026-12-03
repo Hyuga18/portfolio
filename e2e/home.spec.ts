@@ -17,7 +17,18 @@ test.describe("home page structure and links", () => {
     request,
   }) => {
     const errors = trackPageErrors(page);
-    await page.goto("/");
+    const homeResponse = await page.goto("/");
+    expect(homeResponse?.status()).toBe(200);
+    const homeHeaders = homeResponse?.headers() ?? {};
+    expect(homeHeaders["x-content-type-options"]).toBe("nosniff");
+    expect(homeHeaders["x-frame-options"]).toBe("DENY");
+    expect(homeHeaders["referrer-policy"]).toBe(
+      "strict-origin-when-cross-origin",
+    );
+    expect(homeHeaders["permissions-policy"]).toBe(
+      "camera=(), microphone=(), geolocation=()",
+    );
+    expect(homeHeaders["x-powered-by"]).toBeUndefined();
 
     const h1s = page.getByRole("heading", { level: 1 });
     await expect(h1s).toHaveCount(1);
@@ -30,6 +41,8 @@ test.describe("home page structure and links", () => {
     const cvResponse = await request.get("/Meinard_Ga_Resume.pdf");
     expect(cvResponse.status()).toBe(200);
     expect(cvResponse.headers()["content-type"]).toContain("application/pdf");
+    expect(cvResponse.headers()["x-content-type-options"]).toBe("nosniff");
+    expect(cvResponse.headers()["x-frame-options"]).toBe("DENY");
 
     for (const id of ["work", "experience", "about", "education", "contact"]) {
       const h2 = page.locator(`#${id} h2`);
@@ -38,7 +51,7 @@ test.describe("home page structure and links", () => {
     }
 
     const bodyText = await page.evaluate(() => document.body.innerText);
-    expect(bodyText).not.toContain("976");
+    expect(bodyText).not.toMatch(/(?:\+63|0)[\s.-]*9\d{2}/);
 
     const cvLinks = page.getByRole("link", { name: "Download CV" });
     const cvCount = await cvLinks.count();
@@ -108,6 +121,7 @@ test.describe("home page structure and links", () => {
 
     const devRouteResponse = await request.get("/dev/stack-still");
     expect(devRouteResponse.status()).toBe(404);
+    expect(await devRouteResponse.text()).not.toContain("StackStillClient");
 
     const robotsResponse = await request.get("/robots.txt");
     expect(robotsResponse.status()).toBe(200);

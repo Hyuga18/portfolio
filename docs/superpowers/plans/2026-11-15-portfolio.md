@@ -104,7 +104,7 @@
   - `getProject("aniugnay", { includeDrafts: false })` is `undefined`
   - `getProject("aniugnay", { includeDrafts: true })?.live === "https://aniugnay.vercel.app"`
   - `nextProject("brewscout", { includeDrafts: true })?.slug === "aniugnay"`
-  - no string anywhere in `PROJECTS` or `PERSON` contains `"976"` (the phone number)
+  - no string anywhere in `PROJECTS` or `PERSON` matches a Philippine mobile phone number (`/(?:\+63|0)[\s.-]*9\d{2}/`)
 - [ ] **Step 2:** Run `pnpm test content`. Expected: FAIL.
 - [ ] **Step 3:** Implement. Copy summaries, roles and stacks from the CV and spec §8. `screenshot.src` is `/work/aniugnay.jpg`, `/work/brewscout.jpg`, `/work/csc-live.jpg` (the last one is unused for now).
 - [ ] **Step 4:** Run `pnpm test`. Expected: PASS.
@@ -142,7 +142,7 @@
 - [ ] **Step 5: Write `e2e/home.spec.ts`:**
   - the page has exactly one `h1` with accessible name "Meinard Ga"
   - each section id has an `h2`
-  - the page text does not contain "976"
+  - the page text does not match a phone number (`/(?:\+63|0)[\s.-]*9\d{2}/`)
   - the CV link `href` is `/Meinard_Ga_Resume.pdf`
   - every external link has `rel` containing `noopener`
 - [ ] **Step 6:** Run `pnpm test:e2e e2e/home.spec.ts`. Expected: PASS (the `h1` exists once Task 5 lands; until then, mark that one test `test.fixme`).

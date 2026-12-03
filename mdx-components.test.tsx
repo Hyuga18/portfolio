@@ -29,6 +29,10 @@ describe("mdx-components", () => {
         <Anchor href="#the-problem">Anchor</Anchor>
         <Anchor href="mailto:jobga1234@gmail.com">Email</Anchor>
         <Anchor href="//evil.example/phish">Protocol relative</Anchor>
+        <Anchor href={"/\\evil.example/phish"}>Backslash protocol relative</Anchor>
+        <Anchor href={"/\t/evil.example/phish"}>Tab protocol relative</Anchor>
+        <Anchor href={"/\n/evil.example/phish"}>Newline protocol relative</Anchor>
+        <Anchor href={"/\r/evil.example/phish"}>CR protocol relative</Anchor>
         <Anchor href="javascript:alert(1)">Unsafe</Anchor>
       </div>,
     );
@@ -50,13 +54,17 @@ describe("mdx-components", () => {
     expect(email.getAttribute("href")).toBe("mailto:jobga1234@gmail.com");
     expect(email.getAttribute("target")).toBeNull();
 
-    expect(
-      screen.queryByRole("link", { name: "Protocol relative" }),
-    ).toBeNull();
-    expect(screen.getByText("Protocol relative").tagName).toBe("SPAN");
-
-    expect(screen.queryByRole("link", { name: "Unsafe" })).toBeNull();
-    expect(screen.getByText("Unsafe").tagName).toBe("SPAN");
+    for (const label of [
+      "Protocol relative",
+      "Backslash protocol relative",
+      "Tab protocol relative",
+      "Newline protocol relative",
+      "CR protocol relative",
+      "Unsafe",
+    ]) {
+      expect(screen.queryByRole("link", { name: label })).toBeNull();
+      expect(screen.getByText(label).tagName).toBe("SPAN");
+    }
   });
 
   it("renders valid images with fallback dimensions when width or height is invalid", () => {
