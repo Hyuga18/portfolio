@@ -58,14 +58,15 @@ export function About() {
               </div>
             </Reveal>
 
-            {/* DRAFT: Meinard writes this */}
             <Reveal delay={1}>
               <p className="max-w-prose text-lg leading-[1.55] text-ink">
-                I am a full-stack developer completing a BS in Information
-                Technology in March 2027, with internship experience at Tito
-                Solutions shipping features across a Jira-style tracker, an
-                HRIS, and an awards platform. I build with React and Next.js on
-                the frontend and NestJS and PostgreSQL behind them.
+                I like building products from the database schema up to the last
+                interaction detail. Most of my week goes into shipping
+                full-stack web apps with React, Next.js, TanStack Start, NestJS,
+                and PostgreSQL, with a focus on accessible interfaces, quiet
+                motion, automated tests, and security checks. Outside my
+                internship at Tito Solutions, I build local tools for Cavite and
+                experiment with Three.js.
               </p>
             </Reveal>
           </div>

@@ -133,8 +133,8 @@ test.describe("home page structure and links", () => {
     expect(sitemapResponse.status()).toBe(200);
     const sitemapText = await sitemapResponse.text();
     expect(sitemapText).toContain("<urlset");
-    expect(sitemapText).not.toContain("/work/aniugnay");
-    expect(sitemapText).not.toContain("/work/brewscout");
+    expect(sitemapText).toContain("/work/aniugnay");
+    expect(sitemapText).toContain("/work/brewscout");
     expect(sitemapText).not.toContain("/work/csc-live");
 
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(

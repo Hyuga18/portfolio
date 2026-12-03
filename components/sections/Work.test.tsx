@@ -1,15 +1,17 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
+import * as projectsModule from "@/content/projects";
 import { Work } from "./Work";
 
 describe("Work section", () => {
   afterEach(() => {
     cleanup();
+    vi.restoreAllMocks();
     vi.unstubAllEnvs();
   });
 
-  it("renders featured projects with screenshots, case-study links, and safe external links in development", () => {
-    vi.stubEnv("NODE_ENV", "development");
+  it("renders published featured projects with screenshots, case-study links, and safe external links in production", () => {
+    vi.stubEnv("NODE_ENV", "production");
 
     render(<Work />);
 
@@ -42,14 +44,19 @@ describe("Work section", () => {
       name: "Open the live site",
     });
     expect(liveLinks).toHaveLength(2);
+    expect(liveLinks[0].getAttribute("href")).toBe("https://aniugnay.me");
+    expect(liveLinks[1].getAttribute("href")).toBe(
+      "https://brewscout-hyuga.vercel.app",
+    );
     for (const link of liveLinks) {
       expect(link.getAttribute("rel")).toContain("noopener");
       expect(link.getAttribute("aria-describedby")).toMatch(/^project-/);
     }
   });
 
-  it("shows featured project screenshots and live links in production while hiding draft case-study links", () => {
+  it("keeps featured screenshots and live links visible when a case study is hidden as a draft", () => {
     vi.stubEnv("NODE_ENV", "production");
+    vi.spyOn(projectsModule, "getProject").mockReturnValue(undefined);
 
     render(<Work />);
 
