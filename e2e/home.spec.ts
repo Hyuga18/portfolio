@@ -109,6 +109,37 @@ test.describe("home page structure and links", () => {
     const devRouteResponse = await request.get("/dev/stack-still");
     expect(devRouteResponse.status()).toBe(404);
 
+    const robotsResponse = await request.get("/robots.txt");
+    expect(robotsResponse.status()).toBe(200);
+    const robotsText = await robotsResponse.text();
+    expect(robotsText).toContain("Allow: /");
+    expect(robotsText).toContain("/sitemap.xml");
+
+    const sitemapResponse = await request.get("/sitemap.xml");
+    expect(sitemapResponse.status()).toBe(200);
+    const sitemapText = await sitemapResponse.text();
+    expect(sitemapText).toContain("<urlset");
+    expect(sitemapText).not.toContain("/work/aniugnay");
+    expect(sitemapText).not.toContain("/work/brewscout");
+    expect(sitemapText).not.toContain("/work/csc-live");
+
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      "href",
+      /^https?:\/\//,
+    );
+    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+      "content",
+      /^https?:\/\/.*\/opengraph-image\.png/,
+    );
+    await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute(
+      "content",
+      "summary_large_image",
+    );
+    await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute(
+      "content",
+      /^https?:\/\/.*\/opengraph-image\.png/,
+    );
+
     expect(errors).toEqual([]);
   });
 
