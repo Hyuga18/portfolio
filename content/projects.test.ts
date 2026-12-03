@@ -110,8 +110,7 @@ describe("site and project data", () => {
 
   it("never exposes a phone number anywhere in PROJECTS or PERSON", () => {
     const serialized = JSON.stringify({ PERSON, PROJECTS });
-    expect(serialized).not.toContain("976");
-    expect(serialized).not.toMatch(/(?:\+63|0)[\s-]*9\d{2}/);
+    expect(serialized).not.toMatch(/(?:\+63|0)[\s.-]*9\d{2}/);
   });
 
   it("has committed screenshot files in public/ for every case-study project", () => {
@@ -154,7 +153,7 @@ describe("site and project data", () => {
       expect(source).toContain("## What I built");
       expect(source).toContain("## The hardest part");
       expect(source).toContain("## What I'd do next");
-      expect(source).not.toContain("976");
+      expect(source).not.toMatch(/(?:\+63|0)[\s.-]*9\d{2}/);
     }
   });
 });

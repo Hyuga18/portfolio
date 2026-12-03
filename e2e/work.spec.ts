@@ -89,7 +89,7 @@ test.describe("case study routes (/work/[slug])", () => {
         .toBe(true);
 
       const bodyText = await page.evaluate(() => document.body.innerText);
-      expect(bodyText).not.toContain("976");
+      expect(bodyText).not.toMatch(/(?:\+63|0)[\s.-]*9\d{2}/);
 
       const distinctSizes = await page.evaluate(() => {
         const sizes = new Set<string>();
@@ -140,7 +140,7 @@ test.describe("case study routes (/work/[slug])", () => {
       }
 
       const brewscoutText = await page.evaluate(() => document.body.innerText);
-      expect(brewscoutText).not.toContain("976");
+      expect(brewscoutText).not.toMatch(/(?:\+63|0)[\s.-]*9\d{2}/);
 
       const brewscoutSizes = await page.evaluate(() => {
         const sizes = new Set<string>();

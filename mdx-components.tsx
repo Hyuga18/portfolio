@@ -6,6 +6,20 @@ import type { ComponentPropsWithoutRef } from "react";
 const linkClassName =
   "font-semibold text-ink underline decoration-2 underline-offset-4 transition-colors duration-150 hover:text-muted motion-reduce:transition-none";
 
+const INTERNAL_ORIGIN = "https://internal.invalid";
+
+function isSafeInternalPath(href: string): boolean {
+  if (!href.startsWith("/") || /[\u0000-\u001f\u007f\\]/.test(href)) {
+    return false;
+  }
+
+  try {
+    return new URL(href, INTERNAL_ORIGIN).origin === INTERNAL_ORIGIN;
+  } catch {
+    return false;
+  }
+}
+
 function parsePositiveDimension(
   value: string | number | undefined,
   fallback: number,
@@ -76,7 +90,7 @@ const baseComponents: MDXComponents = {
       );
     }
 
-    if (href.startsWith("/") && !href.startsWith("//")) {
+    if (isSafeInternalPath(href)) {
       return (
         <Link href={href} className={linkClassName}>
           {children}
