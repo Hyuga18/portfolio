@@ -1,0 +1,1 @@
+Meinard Ga — Full-stack developer. React and Next.js in front, NestJS and Postgres behind.

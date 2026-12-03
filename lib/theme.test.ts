@@ -10,8 +10,12 @@ import {
 
 describe("theme helpers", () => {
   afterEach(() => {
+    // Detach any pre-hydration skip listeners installed by themeInitScript.
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
     window.localStorage.clear();
+    window.sessionStorage.clear();
     delete document.documentElement.dataset.theme;
+    delete document.documentElement.dataset.openingSkipped;
     document.documentElement.className = "";
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
@@ -99,5 +103,32 @@ describe("theme helpers", () => {
     window.localStorage.setItem(THEME_KEY, "light");
     new Function(themeInitScript)();
     expect(document.documentElement.dataset.theme).toBe("light");
+  });
+
+  it("records a pre-hydration opening skip once and skips listener attachment when opening already ran", () => {
+    new Function(themeInitScript)();
+    expect(document.documentElement.dataset.openingSkipped).toBeUndefined();
+
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    expect(document.documentElement.dataset.openingSkipped).toBe("1");
+    expect(window.sessionStorage.getItem("opening")).toBe("1");
+
+    delete document.documentElement.dataset.openingSkipped;
+    new Function(themeInitScript)();
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    expect(document.documentElement.dataset.openingSkipped).toBeUndefined();
+  });
+
+  it("handles throwing sessionStorage without crashing pre-hydration skip", () => {
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+
+    new Function(themeInitScript)();
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    expect(document.documentElement.dataset.openingSkipped).toBe("1");
   });
 });
