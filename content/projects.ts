@@ -5,6 +5,7 @@ export type Project = {
   name: string;
   summary: string;
   role: string;
+  team: string;
   stack: string[];
   live: string;
   repo?: string;
@@ -28,7 +29,8 @@ export const PROJECTS: readonly Project[] = [
     name: "AniUgnay",
     summary:
       "Farm-to-buyer marketplace for Cavite with listings, cart and checkout, order tracking, price outlook views, and an admin console.",
-    role: "Lead developer and team lead (four-student capstone)",
+    role: "Lead developer and team lead",
+    team: "Four-student capstone",
     stack: ["Next.js", "React", "TypeScript", "Supabase", "Tailwind CSS"],
     live: "https://aniugnay.vercel.app",
     dates: "2026 (in progress)",
@@ -46,6 +48,7 @@ export const PROJECTS: readonly Project[] = [
     summary:
       "Installable web app for independent cafés in Cavite with a synchronized map, filters, and 50 hand-verified cafés.",
     role: "Full-stack developer",
+    team: "Solo project",
     stack: [
       "Next.js",
       "React",
@@ -69,7 +72,8 @@ export const PROJECTS: readonly Project[] = [
     name: "CSC L.I.V.E.",
     summary:
       "Supabase-backed sports scoreboard for AUP; a row-level security audit closed anonymous write access on five tables.",
-    role: "Head Technical Director, Central Student Council",
+    role: "Head Technical Director",
+    team: "Central Student Council",
     stack: ["Supabase", "PostgreSQL RLS"],
     live: "",
     dates: "2025–2026",
