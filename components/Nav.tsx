@@ -9,7 +9,7 @@ const NAV_LINKS = [
 
 export function Nav() {
   return (
-    <header className="w-full">
+    <header className="relative z-30 w-full">
       <div className="page-wrap flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-5 sm:justify-end">
         <nav
           aria-label="Primary"

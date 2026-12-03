@@ -7,6 +7,7 @@
   --muted: #4d4943;
   --accent: #1f6576;
   --accent-ink: #ffffff;
+  --poster-size: clamp(4rem, 15.5vw, 14.75rem);
   color-scheme: light;
 }
 
@@ -236,11 +237,82 @@
       transition: none;
     }
   }
+
+  .hero-stage {
+    padding-bottom: calc(var(--poster-size) * 0.86 + 0.5rem);
+  }
+
+  .hero-media-stage {
+    --hero-stage-h: clamp(16rem, 40svh, 32rem);
+    height: var(--hero-stage-h);
+  }
+
+  @media (min-width: 640px) {
+    .hero-media-stage {
+      --hero-stage-h: clamp(16rem, 52svh, 32rem);
+    }
+  }
+
+  .hero-stack-box {
+    left: var(--stack-mobile-left);
+    top: var(--stack-mobile-top);
+    width: min(var(--stack-mobile-width), var(--hero-stage-h));
+    aspect-ratio: var(--stack-mobile-aspect);
+    transform: translateX(-50%);
+  }
+
+  @media (min-width: 1024px) {
+    .hero-stage {
+      padding-bottom: 0;
+    }
+
+    .hero-media-stage {
+      height: 0;
+    }
+
+    .hero-stack-box {
+      left: var(--stack-desktop-left);
+      top: var(--stack-desktop-top);
+      width: var(--stack-desktop-width);
+      aspect-ratio: var(--stack-desktop-aspect);
+    }
+  }
+
+  .hero-rim-light {
+    opacity: 0;
+    background-color: var(--accent);
+    mix-blend-mode: screen;
+    -webkit-mask-image: url("/me-rim.png");
+    mask-image: url("/me-rim.png");
+    -webkit-mask-size: contain;
+    mask-size: contain;
+    -webkit-mask-position: center bottom;
+    mask-position: center bottom;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    transition: opacity 400ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  [data-theme="dark"] .hero-rim-light {
+    opacity: 0.55;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .hero-rim-light {
+      opacity: 0.55;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hero-rim-light {
+      transition: none;
+    }
+  }
 }
 
 /* Five-size type scale (spec §5): poster, display, subhead, text-lg (18px), text-base (16px). */
 @utility type-poster {
-  font-size: clamp(2.75rem, 13vw, 10rem);
+  font-size: var(--poster-size);
   font-weight: 800;
   line-height: 0.86;
   letter-spacing: -0.04em;
