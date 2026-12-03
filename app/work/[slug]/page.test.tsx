@@ -77,6 +77,32 @@ describe("case study page (/work/[slug])", () => {
     });
     expect(aniugnayMeta.title).toBe("AniUgnay · Meinard Ga");
     expect(aniugnayMeta.description).toContain("Farm-to-buyer marketplace");
+    expect(aniugnayMeta.alternates).toEqual({ canonical: "/work/aniugnay" });
+    expect(aniugnayMeta.openGraph).toMatchObject({
+      type: "article",
+      locale: "en_US",
+      siteName: "Meinard Ga",
+      url: "/work/aniugnay",
+      title: "AniUgnay · Meinard Ga",
+      images: [
+        {
+          url: "/work/aniugnay.jpg",
+          width: 1440,
+          height: 900,
+        },
+      ],
+    });
+    expect(aniugnayMeta.twitter).toMatchObject({
+      card: "summary_large_image",
+      title: "AniUgnay · Meinard Ga",
+      images: [
+        {
+          url: "/work/aniugnay.jpg",
+          width: 1440,
+          height: 900,
+        },
+      ],
+    });
 
     expect(
       await generateMetadata({ params: Promise.resolve({ slug: "csc-live" }) }),

@@ -1,5 +1,7 @@
+import { Analytics } from "@vercel/analytics/next";
 import type { Metadata } from "next";
 import { Schibsted_Grotesk } from "next/font/google";
+import { PERSON, SITE_URL } from "@/lib/site";
 import { themeInitScript } from "@/lib/theme";
 import "./globals.css";
 
@@ -10,10 +12,26 @@ const schibstedGrotesk = Schibsted_Grotesk({
   display: "swap",
 });
 
+const SITE_TITLE = `${PERSON.name} · ${PERSON.role}`;
+const SITE_DESCRIPTION = `${PERSON.role} · ${PERSON.availability}. React and Next.js in front, NestJS and Postgres behind.`;
+
 export const metadata: Metadata = {
-  title: "Meinard Ga · Full-stack developer",
-  description:
-    "Full-stack developer building with React, Next.js, NestJS, and Postgres. Available full-time from April 2027.",
+  metadataBase: new URL(SITE_URL),
+  title: SITE_TITLE,
+  description: SITE_DESCRIPTION,
+  openGraph: {
+    type: "website",
+    locale: "en_US",
+    url: "/",
+    siteName: PERSON.name,
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -26,7 +44,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        {children}
+        {/* Only mount on Vercel deployments; local next start does not serve /_vercel/insights/script.js. */}
+        {process.env.VERCEL === "1" && <Analytics />}
+      </body>
     </html>
   );
 }

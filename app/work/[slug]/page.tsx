@@ -46,9 +46,36 @@ export async function generateMetadata({
     return {};
   }
 
+  const title = `${project.name} · ${PERSON.name}`;
+  const path = `/work/${project.slug}`;
+  const socialImage = {
+    url: project.screenshot.src,
+    width: 1440,
+    height: 900,
+    alt: project.screenshot.alt,
+  };
+
   return {
-    title: `${project.name} · ${PERSON.name}`,
+    title,
     description: project.summary,
+    alternates: {
+      canonical: path,
+    },
+    openGraph: {
+      type: "article",
+      locale: "en_US",
+      siteName: PERSON.name,
+      url: path,
+      title,
+      description: project.summary,
+      images: [socialImage],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description: project.summary,
+      images: [socialImage],
+    },
   };
 }
 
