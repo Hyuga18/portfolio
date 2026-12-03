@@ -1,0 +1,136 @@
+import type { MDXComponents } from "mdx/types";
+import Image from "next/image";
+import Link from "next/link";
+import type { ComponentPropsWithoutRef } from "react";
+
+const linkClassName =
+  "font-semibold text-ink underline decoration-2 underline-offset-4 transition-colors duration-150 hover:text-muted motion-reduce:transition-none";
+
+const INTERNAL_ORIGIN = "https://internal.invalid";
+
+function isSafeInternalPath(href: string): boolean {
+  if (!href.startsWith("/") || /[\u0000-\u001f\u007f\\]/.test(href)) {
+    return false;
+  }
+
+  try {
+    return new URL(href, INTERNAL_ORIGIN).origin === INTERNAL_ORIGIN;
+  } catch {
+    return false;
+  }
+}
+
+function parsePositiveDimension(
+  value: string | number | undefined,
+  fallback: number,
+): number {
+  if (value === undefined || value === "") {
+    return fallback;
+  }
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed > 0 ? Math.round(parsed) : fallback;
+}
+
+const baseComponents: MDXComponents = {
+  h2: ({ children }) => (
+    <h2 className="type-subhead mt-14 mb-4 text-ink first:mt-0">{children}</h2>
+  ),
+  h3: ({ children }) => (
+    <h3 className="mt-8 mb-3 text-lg font-semibold text-ink">{children}</h3>
+  ),
+  p: ({ children }) => (
+    <p className="mt-5 max-w-[54ch] text-lg leading-[1.55] text-ink first:mt-0 has-[img]:max-w-none">
+      {children}
+    </p>
+  ),
+  ul: ({ children }) => (
+    <ul className="mt-5 max-w-[54ch] list-disc space-y-2.5 pl-6 text-lg leading-[1.55] text-ink">
+      {children}
+    </ul>
+  ),
+  ol: ({ children }) => (
+    <ol className="mt-5 max-w-[54ch] list-decimal space-y-2.5 pl-6 text-lg leading-[1.55] text-ink">
+      {children}
+    </ol>
+  ),
+  li: ({ children }) => <li className="pl-1">{children}</li>,
+  strong: ({ children }) => (
+    <strong className="font-semibold text-ink">{children}</strong>
+  ),
+  blockquote: ({ children }) => (
+    <blockquote className="surface-band mt-6 max-w-[54ch] p-6 text-lg leading-[1.55] text-ink">
+      {children}
+    </blockquote>
+  ),
+  pre: ({ children }) => (
+    <pre className="surface-band mt-6 max-w-full overflow-x-auto p-5 font-mono text-base leading-[1.55] text-ink [&_code]:bg-transparent [&_code]:p-0">
+      {children}
+    </pre>
+  ),
+  code: ({ children }) => (
+    <code className="surface-band px-1.5 py-0.5 font-mono text-base text-ink">
+      {children}
+    </code>
+  ),
+  a: ({ href, children }: ComponentPropsWithoutRef<"a">) => {
+    if (!href) {
+      return <span className="text-ink">{children}</span>;
+    }
+
+    if (/^https?:\/\//.test(href)) {
+      return (
+        <a
+          href={href}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={linkClassName}
+        >
+          {children}
+        </a>
+      );
+    }
+
+    if (isSafeInternalPath(href)) {
+      return (
+        <Link href={href} className={linkClassName}>
+          {children}
+        </Link>
+      );
+    }
+
+    if (href.startsWith("#") || href.startsWith("mailto:")) {
+      return (
+        <a href={href} className={linkClassName}>
+          {children}
+        </a>
+      );
+    }
+
+    return <span className="text-ink">{children}</span>;
+  },
+  img: ({ src, alt = "", width, height }: ComponentPropsWithoutRef<"img">) => {
+    if (!src || typeof src !== "string") {
+      return null;
+    }
+
+    const parsedWidth = parsePositiveDimension(width, 1440);
+    const parsedHeight = parsePositiveDimension(height, 900);
+
+    return (
+      <span className="surface-band my-10 block overflow-hidden">
+        <Image
+          src={src}
+          alt={alt}
+          width={parsedWidth}
+          height={parsedHeight}
+          sizes="(min-width: 1440px) 1328px, 100vw"
+          className="h-auto w-full"
+        />
+      </span>
+    );
+  },
+};
+
+export function useMDXComponents(): MDXComponents {
+  return baseComponents;
+}

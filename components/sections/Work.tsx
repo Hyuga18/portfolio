@@ -1,0 +1,125 @@
+import Image from "next/image";
+import Link from "next/link";
+import { Reveal } from "@/components/Reveal";
+import { PROJECTS, getProject, listProjects } from "@/content/projects";
+
+export function Work() {
+  // Featured panels stay visible in production with live screenshots; getProject() gates draft case-study links in production.
+  const featured = PROJECTS.filter((project) => project.caseStudy);
+  const other = listProjects().filter((project) => !project.caseStudy);
+
+  return (
+    <section
+      id="work"
+      aria-labelledby="work-heading"
+      className="surface-band py-20 sm:py-28"
+    >
+      <div className="page-wrap">
+        <Reveal delay={0}>
+          <h2 id="work-heading" className="type-display text-ink">
+            Selected work
+          </h2>
+        </Reveal>
+
+        {featured.length > 0 && (
+          <div className="mt-14 space-y-24 sm:mt-20 sm:space-y-32">
+            {featured.map((project) => {
+              const headingId = `project-${project.slug}`;
+              const hasCaseStudy = Boolean(getProject(project.slug));
+
+              return (
+                <article
+                  key={project.slug}
+                  className="grid gap-8 lg:min-h-[75svh] lg:grid-cols-12 lg:items-center lg:gap-12"
+                >
+                  <Reveal delay={2} className="lg:col-span-7">
+                    <div className="ground-band aspect-[16/10] overflow-hidden">
+                      <div data-reveal-scale="" className="h-full w-full">
+                        <Image
+                          src={project.screenshot.src}
+                          alt={project.screenshot.alt}
+                          width={1440}
+                          height={900}
+                          sizes="(min-width: 1440px) 760px, (min-width: 1024px) 58vw, 100vw"
+                          className="h-full w-full object-cover object-top"
+                        />
+                      </div>
+                    </div>
+                  </Reveal>
+
+                  <Reveal delay={1} className="space-y-5 lg:col-span-5">
+                    <h3 id={headingId} className="type-display text-ink">
+                      {project.name}
+                    </h3>
+
+                    <p className="max-w-prose text-lg leading-[1.5] text-ink">
+                      {project.summary}
+                    </p>
+
+                    <p className="text-base text-muted">
+                      {project.role} · {project.team} · {project.stack.join(", ")}
+                    </p>
+
+                    <div className="flex flex-wrap items-center gap-6 pt-2">
+                      {hasCaseStudy && (
+                        <Link
+                          href={`/work/${project.slug}`}
+                          aria-describedby={headingId}
+                          className="btn-primary"
+                        >
+                          Read the case study
+                        </Link>
+                      )}
+
+                      {project.live && (
+                        <a
+                          href={project.live}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-describedby={headingId}
+                          className={
+                            hasCaseStudy ? "link-action" : "btn-primary"
+                          }
+                        >
+                          Open the live site
+                        </a>
+                      )}
+                    </div>
+                  </Reveal>
+                </article>
+              );
+            })}
+          </div>
+        )}
+
+        {other.length > 0 && (
+          <div
+            className={
+              featured.length > 0 ? "mt-24 space-y-10" : "mt-12 space-y-10"
+            }
+          >
+            {other.map((project) => (
+              <Reveal key={project.slug} delay={1}>
+                <article className="ground-band grid gap-4 p-6 sm:p-8 lg:grid-cols-12 lg:items-baseline lg:gap-8">
+                  <div className="lg:col-span-4">
+                    <h3 className="type-subhead text-ink">{project.name}</h3>
+                    <p className="mt-1 text-base text-muted">{project.dates}</p>
+                  </div>
+
+                  <div className="space-y-3 lg:col-span-8">
+                    <p className="max-w-prose text-lg leading-[1.5] text-ink">
+                      {project.summary}
+                    </p>
+                    <p className="text-base text-muted">
+                      {project.role} · {project.team} · {project.stack.join(", ")}
+                    </p>
+                  </div>
+                </article>
+              </Reveal>
+            ))}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
