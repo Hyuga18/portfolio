@@ -16,6 +16,8 @@ const PRODUCTS = [
     screenshot: {
       src: "/experience/ticketo.jpg",
       alt: "Ticketo delivery tracker landing page showing a sample sprint delivery board",
+      width: 1440,
+      height: 900,
     },
   },
   {
@@ -25,6 +27,8 @@ const PRODUCTS = [
     screenshot: {
       src: "/experience/t201.jpg",
       alt: "T201 HRIS employee records platform landing page with a sample dashboard preview",
+      width: 1440,
+      height: 900,
     },
   },
   {
@@ -34,6 +38,8 @@ const PRODUCTS = [
     screenshot: {
       src: "/experience/tito-awards.jpg",
       alt: "Tito Awards peer-recognition platform landing page",
+      width: 1264,
+      height: 790,
     },
   },
 ] as const;
@@ -93,8 +99,8 @@ export function Experience() {
                     <Image
                       src={product.screenshot.src}
                       alt={product.screenshot.alt}
-                      width={1440}
-                      height={900}
+                      width={product.screenshot.width}
+                      height={product.screenshot.height}
                       sizes="(min-width: 1440px) 760px, (min-width: 1024px) 58vw, 100vw"
                       className="h-full w-full object-cover object-top"
                     />

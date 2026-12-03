@@ -21,6 +21,7 @@ export type Project = {
 
 export type ProjectQueryOptions = {
   includeDrafts?: boolean;
+  projects?: readonly Project[];
 };
 
 export const PROJECTS: readonly Project[] = [
@@ -28,18 +29,18 @@ export const PROJECTS: readonly Project[] = [
     slug: "aniugnay",
     name: "AniUgnay",
     summary:
-      "Farm-to-buyer marketplace for Cavite with listings, cart and checkout, order tracking, price outlook views, and an admin console.",
+      "Farm-to-buyer marketplace for Cavite with listings, cart and checkout, online payments, price forecasting, an order assistant, and an admin console.",
     role: "Lead developer and team lead",
     team: "Four-student capstone",
     stack: ["Next.js", "React", "TypeScript", "Supabase", "Tailwind CSS"],
-    live: "https://aniugnay.vercel.app",
-    dates: "2026 (in progress)",
+    live: "https://aniugnay.me",
+    dates: "2026 – present",
     layers: ["interface", "api", "data"],
     screenshot: {
       src: "/work/aniugnay.jpg",
       alt: "AniUgnay farm-to-buyer marketplace home screen showing Cavite produce listings",
     },
-    draft: true,
+    draft: false,
     caseStudy: true,
   },
   {
@@ -64,7 +65,7 @@ export const PROJECTS: readonly Project[] = [
       src: "/work/brewscout.jpg",
       alt: "Brewscout Cavite Coffee Gazetteer landing page featuring Cafe Agapita and directory highlights",
     },
-    draft: true,
+    draft: false,
     caseStudy: true,
   },
   {
@@ -93,7 +94,8 @@ function shouldIncludeDrafts(opts?: ProjectQueryOptions): boolean {
 
 export function listProjects(opts?: ProjectQueryOptions): Project[] {
   const includeDrafts = shouldIncludeDrafts(opts);
-  return PROJECTS.filter((project) => includeDrafts || !project.draft);
+  const source = opts?.projects ?? PROJECTS;
+  return source.filter((project) => includeDrafts || !project.draft);
 }
 
 export function getProject(

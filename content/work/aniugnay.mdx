@@ -1,28 +1,29 @@
-{/* DRAFT — Meinard to rewrite */}
-
 ## The problem
 
-Smallholder farmers in Cavite often sell through layers of middlemen with little visibility into upcoming farmgate prices, while household and restaurant buyers struggle to source fresh local produce directly at clear prices.
+Smallholder farmers in Cavite often sell through layers of middlemen with little visibility into upcoming farmgate prices. At the same time, household and restaurant buyers have a hard time sourcing fresh local produce directly at clear prices.
 
-AniUgnay (from *ani*, harvest, and *ugnay*, connection) is our four-student BSIT capstone at Adventist University of the Philippines. I lead the team and am the lead developer. Our goal is a direct agricultural marketplace for Cavite that connects farmers, individual shoppers, and verified business buyers in one web app.
+AniUgnay (from *ani*, harvest, and *ugnay*, connection) is our four-student BSIT capstone at Adventist University of the Philippines. I lead the team and am the lead developer. Our goal is a direct agricultural marketplace for Cavite that brings farmers, household shoppers, and verified business buyers into one web app.
 
 ## What I built
 
-The application runs on Next.js, React, TypeScript, Tailwind CSS, and Supabase (PostgreSQL, Auth, Storage, and Row Level Security). It covers the full trading loop across three roles:
+AniUgnay runs on Next.js, React, TypeScript, Tailwind CSS, and Supabase (PostgreSQL, Auth, Storage, and Row Level Security), shipped to production at `aniugnay.me`.
 
-- Buyers browse listings by farm or produce type, manage a basket, check out with pickup or delivery options, and track orders from placement to completion. Verified business accounts see wholesale quantity tiers that stay hidden from public shoppers.
-- Farmers publish and update listings, track stock history, create vouchers, and manage incoming orders from a dedicated workspace.
-- Administrators review farmer and business verification documents, moderate listings, resolve order disputes, and track payouts and platform commissions.
-- The app also includes next-month farmgate price outlook views for ampalaya, long purple eggplant, and green papaya, plus an accessible larger-text mode for older farmers and buyers.
+- Buyers browse listings by farm or produce type, manage a basket, check out with cash or Xendit test-mode online payments (GCash, Maya, and card), and track pickup, farm delivery, or courier orders. Verified business accounts see wholesale quantity tiers that stay hidden from public shoppers.
+- Farmers manage listings capped per farm, track stock history, issue per-buyer vouchers, fulfill orders from a daily Today view, and follow weekly statements and payouts. Farm addresses validate against official PSGC barangay records across Cavite.
+- Administrators review farmer and business verification documents, moderate listings, resolve order disputes and refunds, and track payouts and commissions behind TOTP multi-factor authentication and an append-only database audit log.
+- An offline Python pipeline produces next-month farmgate price outlooks for 15 commodities (three research crops: ampalaya, long purple eggplant, and green papaya, plus 12 other Cavite commodities), comparing price-only and ERA5 weather-informed Random Forest and Gradient Boosting models against a "same as last month" baseline.
+- A hybrid shopping and order assistant answers routine lookups with deterministic rules and falls back to Gemini Flash-Lite grounded strictly in the signed-in user's own database records.
 
-During the proposal stage we shipped a browser-only mock mode so the team and panelists could walk through every flow without Docker or keys. From there we migrated accounts, catalog, stock, checkout, orders, payouts, and security controls into Supabase one sprint at a time.
+We started with a browser-only mock mode during the proposal stage so panelists and groupmates could walk through every screen without Docker or keys, then migrated accounts, catalog, stock, orders, payments, and security controls into Supabase one milestone at a time.
 
 ## The hardest part
 
-Moving from a mock prototype to a real multi-role database without leaving gaps between the interface and database policy took the most care. Farmers, household buyers, verified businesses, and administrators share the same tables, so every access rule had to live in PostgreSQL Row Level Security policies.
+Two engineering problems took the most care: securing a multi-role database shared across four user types, and making the price forecasts honest when prices trend upward.
 
-Two rounds of security audits surfaced subtle edge cases: unbounded stock holds during order placement, stock restoration failing near listing caps on cancellation, wholesale tier visibility leaking past verified buyers, and shared proxy IPs triggering auth rate limits. Fixing those meant adding transactional database checks, server-side Turnstile verification with forwarded visitor IPs, daily photo upload caps, and an automated database security test suite alongside unit tests.
+Because farmers, household buyers, verified businesses, and administrators share the same tables, every access rule had to live in PostgreSQL Row Level Security policies and database triggers. Multiple security audit rounds surfaced subtle gaps: unbounded stock holds at checkout, stock restoration hitting listing caps on cancellation, wholesale tier leaks, and shared proxy IPs tripping auth rate limits. Closing them meant adding transactional stock locks, server-side Turnstile verification with forwarded visitor IPs, 24-hour photo upload caps enforced in storage policies, and an automated database security test suite.
+
+On the forecasting side, our first full run lost to a naive "same as last month" guess on 10 of 15 commodities because tree models cannot predict above their training ceiling when prices climb. Switching both models to learn the log change from the latest real price fixed the ceiling issue and kept the evaluation honest.
 
 ## What I'd do next
 
-Once our ethics clearance comes through, we will run the Cavite pilot evaluation with farmers, individual buyers, and local businesses and fold their feedback into the production release. On the engineering side, I want to add a scheduled sweep for uploaded listing photos that were never attached to a saved listing, and finish buyer-to-seller messaging without reintroducing price haggling.
+Once ethics clearance comes through, we will run the Cavite pilot evaluation with farmers, individual buyers, and local businesses and fold their feedback into the next release. On the engineering side, I want to add a scheduled sweep for uploaded listing photos that were never attached to a saved listing, and finish buyer-to-seller messaging without reintroducing price haggling.
