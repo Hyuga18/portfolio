@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PERSON, SITE_URL, resolveSiteUrl } from "@/lib/site";
@@ -139,5 +139,22 @@ describe("site and project data", () => {
     expect(existsSync(path.join(process.cwd(), "app/opengraph-image.png"))).toBe(
       true,
     );
+  });
+
+  it("has committed MDX files with the four required headings and no phone number for every case study", () => {
+    for (const project of PROJECTS.filter((item) => item.caseStudy)) {
+      const mdxPath = path.join(
+        process.cwd(),
+        "content/work",
+        `${project.slug}.mdx`,
+      );
+      expect(existsSync(mdxPath)).toBe(true);
+      const source = readFileSync(mdxPath, "utf8");
+      expect(source).toContain("## The problem");
+      expect(source).toContain("## What I built");
+      expect(source).toContain("## The hardest part");
+      expect(source).toContain("## What I'd do next");
+      expect(source).not.toContain("976");
+    }
   });
 });

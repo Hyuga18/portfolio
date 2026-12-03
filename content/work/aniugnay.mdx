@@ -1,0 +1,28 @@
+{/* DRAFT — Meinard to rewrite */}
+
+## The problem
+
+Smallholder farmers in Cavite often sell through layers of middlemen with little visibility into upcoming farmgate prices, while household and restaurant buyers struggle to source fresh local produce directly at clear prices.
+
+AniUgnay (from *ani*, harvest, and *ugnay*, connection) is our four-student BSIT capstone at Adventist University of the Philippines. I lead the team and am the lead developer. Our goal is a direct agricultural marketplace for Cavite that connects farmers, individual shoppers, and verified business buyers in one web app.
+
+## What I built
+
+The application runs on Next.js, React, TypeScript, Tailwind CSS, and Supabase (PostgreSQL, Auth, Storage, and Row Level Security). It covers the full trading loop across three roles:
+
+- Buyers browse listings by farm or produce type, manage a basket, check out with pickup or delivery options, and track orders from placement to completion. Verified business accounts see wholesale quantity tiers that stay hidden from public shoppers.
+- Farmers publish and update listings, track stock history, create vouchers, and manage incoming orders from a dedicated workspace.
+- Administrators review farmer and business verification documents, moderate listings, resolve order disputes, and track payouts and platform commissions.
+- The app also includes next-month farmgate price outlook views for ampalaya, long purple eggplant, and green papaya, plus an accessible larger-text mode for older farmers and buyers.
+
+During the proposal stage we shipped a browser-only mock mode so the team and panelists could walk through every flow without Docker or keys. From there we migrated accounts, catalog, stock, checkout, orders, payouts, and security controls into Supabase one sprint at a time.
+
+## The hardest part
+
+Moving from a mock prototype to a real multi-role database without leaving gaps between the interface and database policy took the most care. Farmers, household buyers, verified businesses, and administrators share the same tables, so every access rule had to live in PostgreSQL Row Level Security policies.
+
+Two rounds of security audits surfaced subtle edge cases: unbounded stock holds during order placement, stock restoration failing near listing caps on cancellation, wholesale tier visibility leaking past verified buyers, and shared proxy IPs triggering auth rate limits. Fixing those meant adding transactional database checks, server-side Turnstile verification with forwarded visitor IPs, daily photo upload caps, and an automated database security test suite alongside unit tests.
+
+## What I'd do next
+
+Once our ethics clearance comes through, we will run the Cavite pilot evaluation with farmers, individual buyers, and local businesses and fold their feedback into the production release. On the engineering side, I want to add a scheduled sweep for uploaded listing photos that were never attached to a saved listing, and finish buyer-to-seller messaging without reintroducing price haggling.

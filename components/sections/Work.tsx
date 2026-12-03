@@ -4,7 +4,7 @@ import { Reveal } from "@/components/Reveal";
 import { PROJECTS, getProject, listProjects } from "@/content/projects";
 
 export function Work() {
-  // Featured panels stay visible in production with live screenshots; getProject() gates only case-study links until /work/[slug] ships.
+  // Featured panels stay visible in production with live screenshots; getProject() gates draft case-study links in production.
   const featured = PROJECTS.filter((project) => project.caseStudy);
   const other = listProjects().filter((project) => !project.caseStudy);
 
@@ -57,7 +57,7 @@ export function Work() {
                     </p>
 
                     <p className="text-base text-muted">
-                      {project.role} · {project.stack.join(", ")}
+                      {project.role} · {project.team} · {project.stack.join(", ")}
                     </p>
 
                     <div className="flex flex-wrap items-center gap-6 pt-2">
@@ -111,7 +111,7 @@ export function Work() {
                       {project.summary}
                     </p>
                     <p className="text-base text-muted">
-                      {project.role} · {project.stack.join(", ")}
+                      {project.role} · {project.team} · {project.stack.join(", ")}
                     </p>
                   </div>
                 </article>
