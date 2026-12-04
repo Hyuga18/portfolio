@@ -61,7 +61,7 @@ export function Experience() {
           </p>
         </Reveal>
 
-        <Reveal delay={1} className="mt-14 lg:mt-20">
+        <Reveal delay={1} className="mt-12 lg:mt-16">
           <dl className="grid grid-cols-2 gap-x-6 gap-y-10 sm:gap-x-8 lg:grid-cols-4">
             {METRICS.map((metric) => (
               <div key={metric.label} className="flex flex-col-reverse gap-2">
@@ -74,23 +74,14 @@ export function Experience() {
           </dl>
         </Reveal>
 
-        <div className="mt-16 space-y-16 lg:mt-24 lg:space-y-24">
-          {PRODUCTS.map((product) => (
-            <article
+        <div className="mt-14 grid grid-cols-1 gap-12 lg:mt-16 lg:grid-cols-3 lg:gap-8">
+          {PRODUCTS.map((product, index) => (
+            <Reveal
               key={product.name}
-              className="grid gap-8 lg:grid-cols-12 lg:items-center lg:gap-12"
+              delay={index === 0 ? 0 : index === 1 ? 1 : 2}
+              className="flex flex-col"
             >
-              <Reveal delay={1} className="space-y-3 lg:col-span-5">
-                <h3 className="type-subhead text-ink">{product.name}</h3>
-                <p className="text-base font-semibold text-muted">
-                  {product.stack}
-                </p>
-                <p className="max-w-prose text-base leading-[1.55] text-ink">
-                  {product.body}
-                </p>
-              </Reveal>
-
-              <Reveal delay={2} className="lg:col-span-7">
+              <article className="flex flex-1 flex-col">
                 <div className="surface-band aspect-[16/10] overflow-hidden">
                   <div data-reveal-scale="" className="h-full w-full">
                     <Image
@@ -98,13 +89,21 @@ export function Experience() {
                       alt={product.screenshot.alt}
                       width={product.screenshot.width}
                       height={product.screenshot.height}
-                      sizes="(min-width: 1440px) 760px, (min-width: 1024px) 58vw, 100vw"
+                      sizes="(min-width: 1440px) 420px, (min-width: 1024px) 30vw, 100vw"
                       className="h-full w-full object-cover object-top [[data-theme=dark]_&]:brightness-[0.94]"
                     />
                   </div>
                 </div>
-              </Reveal>
-            </article>
+
+                <h3 className="type-subhead mt-6 text-ink">{product.name}</h3>
+                <p className="mt-2 text-base font-semibold text-muted">
+                  {product.stack}
+                </p>
+                <p className="mt-3 text-base leading-[1.55] text-ink">
+                  {product.body}
+                </p>
+              </article>
+            </Reveal>
           ))}
         </div>
       </div>

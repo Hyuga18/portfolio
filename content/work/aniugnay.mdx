@@ -16,6 +16,8 @@ AniUgnay runs on Next.js, React, TypeScript, Tailwind CSS, and Supabase (Postgre
 
 We started with a browser-only mock mode during the proposal stage so panelists and groupmates could walk through every screen without Docker or keys, then migrated accounts, catalog, stock, orders, payments, and security controls into Supabase one milestone at a time.
 
+![AniUgnay Price Outlook table listing Cavite farmgate price estimates, PSA reference prices, and likely ranges across research crops](/work/aniugnay-prices.jpg)
+
 ## The hardest part
 
 Two engineering problems took the most care: securing a multi-role database shared across four user types, and making the price forecasts honest when prices trend upward.
@@ -23,6 +25,8 @@ Two engineering problems took the most care: securing a multi-role database shar
 Because farmers, household buyers, verified businesses, and administrators share the same tables, every access rule had to live in PostgreSQL Row Level Security policies and database triggers. Multiple security audit rounds surfaced subtle gaps: unbounded stock holds at checkout, stock restoration hitting listing caps on cancellation, wholesale tier leaks, and shared proxy IPs tripping auth rate limits. Closing them meant adding transactional stock locks, server-side Turnstile verification with forwarded visitor IPs, 24-hour photo upload caps enforced in storage policies, and an automated database security test suite.
 
 On the forecasting side, our first full run lost to a naive “same as last month” guess on 10 of 15 commodities because tree models cannot predict above their training ceiling when prices climb. Switching both models to learn the log change from the latest real price fixed the ceiling issue and kept the evaluation honest.
+
+![AniUgnay Ampalaya forecast card comparing the latest PSA farmgate price against the next-month estimate and 8-in-10 likely range](/work/aniugnay-forecast.jpg)
 
 ## What I'd do next
 

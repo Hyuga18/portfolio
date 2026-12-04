@@ -1,7 +1,7 @@
 import type { ComponentPropsWithoutRef, JSX, ReactNode } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
-import { useMDXComponents } from "./mdx-components";
+import { createMDXComponents, useMDXComponents } from "./mdx-components";
 
 function requireComponent<K extends keyof JSX.IntrinsicElements>(
   component: unknown,
@@ -105,12 +105,15 @@ describe("mdx-components", () => {
     expect(images[1].getAttribute("height")).toBe("750");
   });
 
-  it("lets paragraphs containing images expand past 54ch and styles fenced code blocks", () => {
+  it("generates stable anchor ids on h2 headings, expands image paragraphs, and styles fenced code blocks", () => {
+    const Heading2 = requireComponent<"h2">(components.h2);
     const Paragraph = requireComponent<"p">(components.p);
     const Pre = requireComponent<"pre">(components.pre);
 
     const { container } = render(
       <div>
+        <Heading2>The problem</Heading2>
+        <Heading2>What I&apos;d do next</Heading2>
         <Paragraph>Plain text</Paragraph>
         <Pre>
           <code>const ok = true;</code>
@@ -118,8 +121,22 @@ describe("mdx-components", () => {
       </div>,
     );
 
+    const headings = container.querySelectorAll("h2");
+    expect(headings[0]?.getAttribute("id")).toBe("the-problem");
+    expect(headings[1]?.getAttribute("id")).toBe("what-id-do-next");
+
+    const PrefixedH2 = requireComponent<"h2">(
+      createMDXComponents("brewscout").h2,
+    );
+    const { container: prefixed } = render(
+      <PrefixedH2>The hardest part</PrefixedH2>,
+    );
+    expect(prefixed.querySelector("h2")?.getAttribute("id")).toBe(
+      "brewscout-the-hardest-part",
+    );
+
     const p = container.querySelector("p");
-    expect(p?.className).toContain("max-w-[54ch]");
+    expect(p?.className).toContain("max-w-[62ch]");
     expect(p?.className).toContain("has-[img]:max-w-none");
 
     const pre = container.querySelector("pre");

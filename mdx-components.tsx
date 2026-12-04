@@ -1,10 +1,11 @@
 import type { MDXComponents } from "mdx/types";
 import Image from "next/image";
 import Link from "next/link";
-import type { ComponentPropsWithoutRef } from "react";
+import type { ComponentPropsWithoutRef, ReactNode } from "react";
 
 const linkClassName =
   "font-semibold text-ink underline decoration-2 underline-offset-4 transition-colors duration-150 hover:text-accent motion-reduce:transition-none";
+const h2ClassName = "type-subhead mt-14 mb-4 text-ink first:mt-0";
 
 const INTERNAL_ORIGIN = "https://internal.invalid";
 const CONTROL_CHAR_RE = /[\u0000-\u001f\u007f]/;
@@ -45,25 +46,46 @@ function parsePositiveDimension(
   return Number.isFinite(parsed) && parsed > 0 ? Math.round(parsed) : fallback;
 }
 
+function extractHeadingText(node: ReactNode): string {
+  if (typeof node === "string" || typeof node === "number") {
+    return String(node);
+  }
+  if (Array.isArray(node)) {
+    return node.map(extractHeadingText).join("");
+  }
+  return "";
+}
+
+function slugifyHeading(node: ReactNode): string | undefined {
+  const slug = extractHeadingText(node)
+    .toLowerCase()
+    .replace(/['’]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  return slug || undefined;
+}
+
 const baseComponents: MDXComponents = {
-  h2: ({ children }) => (
-    <h2 className="type-subhead mt-14 mb-4 text-ink first:mt-0">{children}</h2>
+  h2: ({ children, id }) => (
+    <h2 id={id ?? slugifyHeading(children)} className={h2ClassName}>
+      {children}
+    </h2>
   ),
   h3: ({ children }) => (
     <h3 className="mt-8 mb-3 text-lg font-semibold text-ink">{children}</h3>
   ),
   p: ({ children }) => (
-    <p className="mt-5 max-w-[54ch] text-lg leading-[1.55] text-ink first:mt-0 has-[img]:max-w-none">
+    <p className="mt-5 max-w-[62ch] text-lg leading-[1.55] text-ink first:mt-0 has-[img]:max-w-none">
       {children}
     </p>
   ),
   ul: ({ children }) => (
-    <ul className="mt-5 max-w-[54ch] list-disc space-y-2.5 pl-6 text-lg leading-[1.55] text-ink">
+    <ul className="mt-5 max-w-[62ch] list-disc space-y-2.5 pl-6 text-lg leading-[1.55] text-ink">
       {children}
     </ul>
   ),
   ol: ({ children }) => (
-    <ol className="mt-5 max-w-[54ch] list-decimal space-y-2.5 pl-6 text-lg leading-[1.55] text-ink">
+    <ol className="mt-5 max-w-[62ch] list-decimal space-y-2.5 pl-6 text-lg leading-[1.55] text-ink">
       {children}
     </ol>
   ),
@@ -72,7 +94,7 @@ const baseComponents: MDXComponents = {
     <strong className="font-semibold text-ink">{children}</strong>
   ),
   blockquote: ({ children }) => (
-    <blockquote className="surface-band mt-6 max-w-[54ch] p-6 text-lg leading-[1.55] text-ink">
+    <blockquote className="surface-band mt-6 max-w-[62ch] p-6 text-lg leading-[1.55] text-ink">
       {children}
     </blockquote>
   ),
@@ -140,13 +162,34 @@ const baseComponents: MDXComponents = {
           alt={alt}
           width={parsedWidth}
           height={parsedHeight}
-          sizes="(min-width: 1440px) 1328px, 100vw"
-          className="h-auto w-full"
+          sizes="(min-width: 1440px) 980px, (min-width: 1024px) 72vw, 100vw"
+          className="h-auto w-full [[data-theme=dark]_&]:brightness-[0.94]"
         />
       </span>
     );
   },
 };
+
+export function createMDXComponents(idPrefix?: string): MDXComponents {
+  if (!idPrefix) {
+    return baseComponents;
+  }
+
+  return {
+    ...baseComponents,
+    h2: ({ children, id }) => {
+      const slug = id ?? slugifyHeading(children);
+      return (
+        <h2
+          id={slug ? `${idPrefix}-${slug}` : undefined}
+          className={h2ClassName}
+        >
+          {children}
+        </h2>
+      );
+    },
+  };
+}
 
 export function useMDXComponents(): MDXComponents {
   return baseComponents;

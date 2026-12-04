@@ -71,11 +71,11 @@ test.describe("Hero 3D Stack, opening, and still fallback", () => {
       await page.goto("/", { waitUntil: "domcontentloaded" });
 
       const photo = page.locator("[data-opening-photo]");
-      const heading = page.locator("[data-opening-heading]");
+      const heading = page.locator("h1");
       const still = page.locator("[data-opening-still]");
 
-      // Before the 3D models arrive, the portrait, poster heading, and fallback still stay hidden
-      // (no instant photo flash) while the intro copy stays readable.
+      // Before the 3D models arrive, the poster heading and intro copy stay readable at t = 0
+      // while the portrait and fallback still stay hidden (no instant photo flash).
       await expect(page.locator("html")).toHaveAttribute(
         "data-opening",
         "active",
@@ -85,7 +85,7 @@ test.describe("Hero 3D Stack, opening, and still fallback", () => {
       ).toBe(0);
       expect(
         await heading.evaluate((el) => Number(getComputedStyle(el).opacity)),
-      ).toBe(0);
+      ).toBe(1);
       expect(
         await still.evaluate((el) => Number(getComputedStyle(el).opacity)),
       ).toBe(0);
@@ -188,7 +188,7 @@ test.describe("Hero 3D Stack, opening, and still fallback", () => {
       await expect
         .poll(() =>
           page
-            .locator("[data-opening-heading]")
+            .locator("h1")
             .evaluate((el) => Number(getComputedStyle(el).opacity)),
         )
         .toBe(1);
@@ -218,7 +218,7 @@ test.describe("Hero 3D Stack, opening, and still fallback", () => {
       // Confirm the initial page bundle hydrated and stayed interactive after aborting the 3D chunk.
       await page.getByRole("button", { name: "Theme: System" }).click();
       await expect(
-        page.getByRole("button", { name: "Theme: Light" }),
+        page.getByRole("button", { name: "Theme: Dark" }),
       ).toBeVisible();
     } finally {
       await page.unrouteAll({ behavior: "ignoreErrors" });
@@ -250,7 +250,7 @@ test.describe("Hero 3D Stack, opening, and still fallback", () => {
       await expect
         .poll(() =>
           page
-            .locator("[data-opening-heading]")
+            .locator("h1")
             .evaluate((el) => Number(getComputedStyle(el).opacity)),
         )
         .toBe(1);
@@ -288,11 +288,14 @@ test.describe("Hero 3D Stack, opening, and still fallback", () => {
     await page.goto("/");
 
     await page.keyboard.press("Escape");
+    await expect(page.locator("html")).not.toHaveAttribute("data-opening", {
+      timeout: 300,
+    });
     await expect
       .poll(
         () =>
           page
-            .locator("h1")
+            .locator("[data-opening-photo]")
             .evaluate((el) => Number(getComputedStyle(el).opacity)),
         { timeout: 300 },
       )
@@ -304,12 +307,58 @@ test.describe("Hero 3D Stack, opening, and still fallback", () => {
     expect(stored).toBe("1");
 
     await page.reload({ waitUntil: "domcontentloaded" });
-    await page.waitForSelector("h1");
+    await page.waitForSelector("[data-opening-photo]");
     const opacityRightAfterReload = await page
-      .locator("h1")
+      .locator("[data-opening-photo]")
       .evaluate((el) => Number(getComputedStyle(el).opacity));
     expect(opacityRightAfterReload).toBe(1);
 
+    expect(errors).toEqual([]);
+  });
+
+  test("separates Meinard, the 3D Stack, the portrait, and Ga on desktop", async ({
+    page,
+  }, testInfo) => {
+    test.skip(
+      testInfo.project.name !== "desktop",
+      "Desktop poster separation check runs on desktop viewport",
+    );
+
+    const errors = trackPageErrors(page);
+    await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "light" });
+    await page.goto("/");
+    await page.evaluate(() => document.fonts.ready);
+
+    const boxes = await page.evaluate(() => {
+      const spans = Array.from(document.querySelectorAll<HTMLElement>("h1 span"));
+      const rangeRect = (el: HTMLElement) => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        const r = range.getBoundingClientRect();
+        return { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
+      };
+      const stack = document.querySelector<HTMLElement>(".hero-stack-box");
+      const photo = document.querySelector<HTMLElement>("[data-opening-photo]");
+      if (spans.length < 2 || !stack || !photo) return null;
+      const sr = stack.getBoundingClientRect();
+      const pr = photo.getBoundingClientRect();
+      return {
+        meinard: rangeRect(spans[0]),
+        ga: rangeRect(spans[1]),
+        stack: { left: sr.left, right: sr.right, top: sr.top, bottom: sr.bottom },
+        photo: { left: pr.left, right: pr.right, top: pr.top, bottom: pr.bottom },
+      };
+    });
+
+    expect(boxes).not.toBeNull();
+    // "Meinard" sits cleanly above and left of the portrait (zero letters occluded behind the head).
+    expect(boxes!.meinard.bottom).toBeLessThanOrEqual(boxes!.photo.top + 8);
+    // The 3D Stack center sits to the left of the portrait center so all 3 layers stay unobstructed.
+    const stackCenterX = (boxes!.stack.left + boxes!.stack.right) / 2;
+    const photoCenterX = (boxes!.photo.left + boxes!.photo.right) / 2;
+    expect(stackCenterX).toBeLessThan(photoCenterX - 180);
+    // "Ga" sits to the right of the portrait without colliding.
+    expect(boxes!.ga.left).toBeGreaterThanOrEqual(boxes!.photo.right - 8);
     expect(errors).toEqual([]);
   });
 });

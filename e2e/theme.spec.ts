@@ -77,14 +77,21 @@ test.describe("light system colorScheme", () => {
 
     await page.keyboard.press("Enter");
     await expect(
-      page.getByRole("button", { name: "Theme: Light" }),
-    ).toBeVisible();
-
-    await page.keyboard.press("Enter");
-    await expect(
       page.getByRole("button", { name: "Theme: Dark" }),
     ).toBeVisible();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+
+    await page.keyboard.press("Enter");
+    await expect(
+      page.getByRole("button", { name: "Theme: Light" }),
+    ).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+
+    await page.keyboard.press("Enter");
+    await expect(
+      page.getByRole("button", { name: "Theme: System" }),
+    ).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
     expect(errors).toEqual([]);
   });
 

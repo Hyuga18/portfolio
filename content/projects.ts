@@ -63,7 +63,7 @@ export const PROJECTS: readonly Project[] = [
     layers: ["interface", "api", "data"],
     screenshot: {
       src: "/work/brewscout.jpg",
-      alt: "Brewscout Cavite Coffee Gazetteer landing page featuring Cafe Agapita and directory highlights",
+      alt: "Brewscout Cavite Coffee Gazetteer landing page featuring Bag of Beans and directory highlights",
     },
     draft: false,
     caseStudy: true,
