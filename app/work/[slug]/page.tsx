@@ -65,8 +65,8 @@ export async function generateMetadata({
   const path = `/work/${project.slug}`;
   const socialImage = {
     url: project.screenshot.src,
-    width: 1440,
-    height: 900,
+    width: project.screenshot.width,
+    height: project.screenshot.height,
     alt: project.screenshot.alt,
   };
 
@@ -162,8 +162,8 @@ export default async function CaseStudyPage({
               <Image
                 src={project.screenshot.src}
                 alt={project.screenshot.alt}
-                width={1440}
-                height={900}
+                width={project.screenshot.width}
+                height={project.screenshot.height}
                 preload
                 sizes="(min-width: 1440px) 1328px, 100vw"
                 className="h-full w-full object-cover object-top [[data-theme=dark]_&]:brightness-[0.94]"
@@ -227,7 +227,7 @@ export default async function CaseStudyPage({
           aria-label={`${project.name} case study`}
           className="ground-band py-16 sm:py-24"
         >
-          <div className="page-wrap grid gap-12 lg:grid-cols-12 lg:gap-12">
+          <div className="page-wrap grid gap-12 lg:grid-cols-12">
             <nav
               aria-label="Case study sections"
               className="hidden lg:col-span-3 lg:block"
@@ -274,7 +274,7 @@ export default async function CaseStudyPage({
                 </p>
               </div>
 
-                <div className="flex flex-wrap items-center gap-6">
+              <div className="flex flex-wrap items-center gap-6">
                 <Link href={`/work/${next.slug}`} className="btn-primary">
                   Read {next.name}
                 </Link>

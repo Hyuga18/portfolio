@@ -99,7 +99,7 @@ export function Experience() {
                 <p className="mt-2 text-base font-semibold text-muted">
                   {product.stack}
                 </p>
-                <p className="mt-3 text-base leading-[1.55] text-ink">
+                <p className="mt-3 max-w-prose text-base leading-[1.55] text-ink">
                   {product.body}
                 </p>
               </article>

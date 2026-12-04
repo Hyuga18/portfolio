@@ -73,7 +73,7 @@ export function Hero({ stack }: HeroProps) {
               </div>
 
               <div
-                className={`relative ${HERO_Z.photo} aspect-[662/1111] h-[92%] max-w-[54%] lg:pointer-events-none lg:absolute lg:bottom-0 lg:left-[70.5%] lg:h-[70%] lg:max-w-none lg:-translate-x-1/2 xl:left-[71%] xl:h-[76%]`}
+                className={`relative ${HERO_Z.photo} aspect-[662/1111] h-[92%] max-w-[54%] lg:pointer-events-none lg:absolute lg:bottom-0 lg:left-[70%] lg:h-[70%] lg:max-w-[27%] lg:-translate-x-1/2 xl:h-[76%]`}
               >
                 <div
                   data-opening-photo=""
@@ -86,7 +86,7 @@ export function Hero({ stack }: HeroProps) {
                     width={662}
                     height={1111}
                     preload
-                    sizes="(min-width: 1024px) 520px, 75vw"
+                    sizes="(min-width: 1440px) 360px, (min-width: 1024px) 27vw, 54vw"
                     className="h-full w-full object-contain object-bottom"
                   />
                   <span

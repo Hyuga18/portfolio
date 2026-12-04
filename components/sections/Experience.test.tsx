@@ -32,6 +32,11 @@ describe("Experience", () => {
 
     const grid = container.querySelector(".lg\\:grid-cols-3");
     expect(grid).not.toBeNull();
-    expect(grid?.querySelectorAll("article")).toHaveLength(3);
+    const articles = Array.from(grid?.querySelectorAll("article") ?? []);
+    expect(articles).toHaveLength(3);
+    for (const article of articles) {
+      const paragraphs = article.querySelectorAll("p");
+      expect(paragraphs[1]?.className).toContain("max-w-prose");
+    }
   });
 });

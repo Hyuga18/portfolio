@@ -14,6 +14,8 @@ export type Project = {
   screenshot: {
     src: string;
     alt: string;
+    width: number;
+    height: number;
   };
   draft: boolean;
   caseStudy: boolean;
@@ -39,6 +41,8 @@ export const PROJECTS: readonly Project[] = [
     screenshot: {
       src: "/work/aniugnay.jpg",
       alt: "AniUgnay farm-to-buyer marketplace home screen showing Cavite produce listings",
+      width: 1440,
+      height: 900,
     },
     draft: false,
     caseStudy: true,
@@ -64,6 +68,8 @@ export const PROJECTS: readonly Project[] = [
     screenshot: {
       src: "/work/brewscout.jpg",
       alt: "Brewscout Cavite Coffee Gazetteer landing page featuring Bag of Beans and directory highlights",
+      width: 1264,
+      height: 790,
     },
     draft: false,
     caseStudy: true,
@@ -82,6 +88,8 @@ export const PROJECTS: readonly Project[] = [
     screenshot: {
       src: "/work/csc-live.jpg",
       alt: "CSC L.I.V.E. sports scoreboard system for AUP",
+      width: 1440,
+      height: 900,
     },
     draft: false,
     caseStudy: false,
@@ -101,6 +109,8 @@ export const PROJECTS: readonly Project[] = [
     screenshot: {
       src: "/work/ai-detector-paper.jpg",
       alt: "AI Detector Paper benchmark experiments",
+      width: 1440,
+      height: 900,
     },
     draft: false,
     caseStudy: false,
