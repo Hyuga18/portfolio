@@ -21,6 +21,9 @@ test.describe("case study routes (/work/[slug])", () => {
     const cscLiveResponse = await request.get("/work/csc-live");
     expect(cscLiveResponse.status()).toBe(404);
 
+    const aiDetectorResponse = await request.get("/work/ai-detector-paper");
+    expect(aiDetectorResponse.status()).toBe(404);
+
     const placeholderResponse = await request.get("/work/__placeholder__");
     expect(placeholderResponse.status()).toBe(404);
   });

@@ -86,6 +86,25 @@ export const PROJECTS: readonly Project[] = [
     draft: false,
     caseStudy: false,
   },
+  {
+    slug: "ai-detector-paper",
+    name: "AI Detector Paper",
+    summary:
+      "Empirical study benchmarking AI-text detectors on RAID under clean and paraphrase attacks, starting with GPT-2 perplexity/burstiness and zero-shot Qwen2.5 Binoculars baselines.",
+    role: "Researcher and developer",
+    team: "Solo project",
+    stack: ["Python", "PyTorch", "Transformers", "scikit-learn"],
+    live: "",
+    repo: "https://github.com/Hyuga18/ai-detector-paper",
+    dates: "2026 – present",
+    layers: ["data"],
+    screenshot: {
+      src: "/work/ai-detector-paper.jpg",
+      alt: "AI Detector Paper benchmark experiments",
+    },
+    draft: false,
+    caseStudy: false,
+  },
 ];
 
 function shouldIncludeDrafts(opts?: ProjectQueryOptions): boolean {

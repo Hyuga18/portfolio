@@ -53,6 +53,102 @@ test.describe("Hero 3D Stack, opening, and still fallback", () => {
     expect(errors).toEqual([]);
   });
 
+  test("gives the 3D Stack the opening spotlight before raising the portrait", async ({
+    page,
+  }) => {
+    const errors = trackPageErrors(page);
+    let releaseModels: () => void = () => {};
+    const modelsGate = new Promise<void>((resolve) => {
+      releaseModels = resolve;
+    });
+
+    await page.route("**/models/*.glb", async (route) => {
+      await modelsGate;
+      await route.continue();
+    });
+
+    try {
+      await page.goto("/", { waitUntil: "domcontentloaded" });
+
+      const photo = page.locator("[data-opening-photo]");
+      const heading = page.locator("[data-opening-heading]");
+      const still = page.locator("[data-opening-still]");
+
+      // Before the 3D models arrive, the portrait, poster heading, and fallback still stay hidden
+      // (no instant photo flash) while the intro copy stays readable.
+      await expect(page.locator("html")).toHaveAttribute(
+        "data-opening",
+        "active",
+      );
+      expect(
+        await photo.evaluate((el) => Number(getComputedStyle(el).opacity)),
+      ).toBe(0);
+      expect(
+        await heading.evaluate((el) => Number(getComputedStyle(el).opacity)),
+      ).toBe(0);
+      expect(
+        await still.evaluate((el) => Number(getComputedStyle(el).opacity)),
+      ).toBe(0);
+      await expect(
+        page.getByText("React and Next.js in front, NestJS and Postgres behind."),
+      ).toBeVisible();
+
+      releaseModels();
+
+      // Wait at animation-frame cadence for the live 3D canvas to reach effective opacity 1,
+      // then sample the portrait opacity atomically on the same frame so fast mobile timelines never flake.
+      const revealHandle = await page.waitForFunction(
+        () => {
+          const canvas = document.querySelector<HTMLCanvasElement>(
+            'canvas[role="img"][aria-label="The Stack: three layers, interface on top, API in the middle, data at the base."]',
+          );
+          if (!canvas) return null;
+          let opacity = 1;
+          let current: Element | null = canvas;
+          while (current) {
+            opacity *= Number(getComputedStyle(current).opacity);
+            current = current.parentElement;
+          }
+          if (opacity !== 1) return null;
+          const photoEl = document.querySelector<HTMLElement>(
+            "[data-opening-photo]",
+          );
+          return {
+            photoOpacity: photoEl
+              ? Number(getComputedStyle(photoEl).opacity)
+              : 1,
+          };
+        },
+        null,
+        { polling: "raf", timeout: 8_000 },
+      );
+
+      // Right as the live 3D Stack reveals, the portrait is still waiting so the Stack owns the spotlight.
+      const revealValue = await revealHandle.jsonValue();
+      expect(revealValue).not.toBeNull();
+      expect(revealValue!.photoOpacity).toBeLessThan(0.5);
+
+      // Once the opening finishes, the portrait and heading settle at full opacity and data-opening clears.
+      await expect
+        .poll(
+          () => photo.evaluate((el) => Number(getComputedStyle(el).opacity)),
+          { timeout: 5_000 },
+        )
+        .toBe(1);
+      await expect
+        .poll(
+          () => heading.evaluate((el) => Number(getComputedStyle(el).opacity)),
+          { timeout: 2_000 },
+        )
+        .toBe(1);
+      await expect(page.locator("html")).not.toHaveAttribute("data-opening");
+      expect(errors).toEqual([]);
+    } finally {
+      releaseModels();
+      await page.unrouteAll({ behavior: "ignoreErrors" });
+    }
+  });
+
   test("keeps h1, photo, and still image visible when the 3D chunk is aborted", async ({
     page,
   }) => {
@@ -73,35 +169,116 @@ test.describe("Hero 3D Stack, opening, and still fallback", () => {
       await route.fulfill({ response, body });
     });
 
-    await page.goto("/");
+    try {
+      await page.goto("/");
 
-    await expect.poll(() => abortedChunks, { timeout: 5_000 }).toBeGreaterThanOrEqual(1);
-    await expect(page.locator("canvas")).toHaveCount(0);
+      await expect
+        .poll(() => abortedChunks, { timeout: 5_000 })
+        .toBeGreaterThanOrEqual(1);
+      await expect(page.locator("canvas")).toHaveCount(0);
 
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    await expect(
-      page.getByRole("img", {
-        name: "Meinard Ga in a dark suit, looking to the side",
-      }),
-    ).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      await expect(
+        page.getByRole("img", {
+          name: "Meinard Ga in a dark suit, looking to the side",
+        }),
+      ).toBeVisible();
 
-    const still = page.locator('img[src*="stack-still"]').first();
-    await expect(still).toBeVisible();
-    await expect
-      .poll(() =>
-        still.evaluate(
-          (el) =>
-            (el as HTMLImageElement).complete &&
-            (el as HTMLImageElement).naturalWidth > 0,
-        ),
-      )
-      .toBe(true);
+      await expect(page.locator("html")).not.toHaveAttribute("data-opening");
+      await expect
+        .poll(() =>
+          page
+            .locator("[data-opening-heading]")
+            .evaluate((el) => Number(getComputedStyle(el).opacity)),
+        )
+        .toBe(1);
+      await expect
+        .poll(() =>
+          page
+            .locator("[data-opening-photo]")
+            .evaluate((el) => Number(getComputedStyle(el).opacity)),
+        )
+        .toBe(1);
 
-    // Confirm the initial page bundle hydrated and stayed interactive after aborting the 3D chunk.
-    await page.getByRole("button", { name: "Theme: System" }).click();
-    await expect(
-      page.getByRole("button", { name: "Theme: Light" }),
-    ).toBeVisible();
+      const still = page.locator('img[src*="stack-still"]').first();
+      await expect(still).toBeVisible();
+      await expect
+        .poll(() => still.evaluate((el) => Number(getComputedStyle(el).opacity)))
+        .toBe(1);
+      await expect
+        .poll(() =>
+          still.evaluate(
+            (el) =>
+              (el as HTMLImageElement).complete &&
+              (el as HTMLImageElement).naturalWidth > 0,
+          ),
+        )
+        .toBe(true);
+
+      // Confirm the initial page bundle hydrated and stayed interactive after aborting the 3D chunk.
+      await page.getByRole("button", { name: "Theme: System" }).click();
+      await expect(
+        page.getByRole("button", { name: "Theme: Light" }),
+      ).toBeVisible();
+    } finally {
+      await page.unrouteAll({ behavior: "ignoreErrors" });
+    }
+  });
+
+  test("falls back to the still image cleanly when a Stack GLB fails to load", async ({
+    page,
+  }) => {
+    const pageErrors: string[] = [];
+    page.on("pageerror", (error) => pageErrors.push(error.message));
+
+    let abortedModels = 0;
+    await page.route("**/models/*.glb", async (route) => {
+      abortedModels += 1;
+      await route.abort();
+    });
+
+    try {
+      await page.goto("/");
+
+      await expect
+        .poll(() => abortedModels, { timeout: 5_000 })
+        .toBeGreaterThanOrEqual(1);
+      await expect(page.locator("canvas")).toHaveCount(0);
+
+      await expect(page.locator("html")).not.toHaveAttribute("data-opening");
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      await expect
+        .poll(() =>
+          page
+            .locator("[data-opening-heading]")
+            .evaluate((el) => Number(getComputedStyle(el).opacity)),
+        )
+        .toBe(1);
+      await expect
+        .poll(() =>
+          page
+            .locator("[data-opening-photo]")
+            .evaluate((el) => Number(getComputedStyle(el).opacity)),
+        )
+        .toBe(1);
+      const still = page.locator('img[src*="stack-still"]').first();
+      await expect(still).toBeVisible();
+      await expect
+        .poll(() => still.evaluate((el) => Number(getComputedStyle(el).opacity)))
+        .toBe(1);
+      await expect
+        .poll(() =>
+          still.evaluate(
+            (el) =>
+              (el as HTMLImageElement).complete &&
+              (el as HTMLImageElement).naturalWidth > 0,
+          ),
+        )
+        .toBe(true);
+      expect(pageErrors).toEqual([]);
+    } finally {
+      await page.unrouteAll({ behavior: "ignoreErrors" });
+    }
   });
 
   test("skips opening on key press within 300ms and does not replay on reload", async ({

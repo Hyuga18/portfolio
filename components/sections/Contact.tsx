@@ -10,10 +10,13 @@ export function Contact() {
       className="surface-band py-20 sm:py-28"
     >
       <div className="page-wrap">
-        <Reveal delay={0}>
+        <Reveal delay={0} className="space-y-3">
           <h2 id="contact-heading" className="type-display text-ink">
             Contact
           </h2>
+          <p className="text-lg font-semibold text-muted">
+            {PERSON.role} · {PERSON.availability}
+          </p>
         </Reveal>
 
         <Reveal delay={1} className="mt-10 sm:mt-14">
