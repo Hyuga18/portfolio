@@ -153,6 +153,25 @@ describe("Stack GLB model helpers", () => {
     }
   });
 
+  it("rejects remote, traversal, and non-glb URLs before invoking GLTFLoader", async () => {
+    const spy = vi.spyOn(GLTFLoader.prototype, "loadAsync");
+
+    for (const badUrl of [
+      "https://evil.example/models/stack.glb",
+      "//evil.example/models/stack.glb",
+      "/models/../secret.glb",
+      "/models/stack.gltf",
+      "/other/stack.glb",
+      "data:model/gltf-binary;base64,AAAA",
+    ]) {
+      await expect(loadStackModelParts(badUrl)).rejects.toThrow(
+        /Invalid Stack model URL/,
+      );
+    }
+
+    expect(spy).not.toHaveBeenCalled();
+  });
+
   it.each([
     {
       layer: "interface" as const,

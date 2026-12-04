@@ -64,6 +64,7 @@ describe("site and project data", () => {
       "aniugnay",
       "brewscout",
       "csc-live",
+      "ai-detector-paper",
     ]);
 
     const published = listProjects({
@@ -77,6 +78,7 @@ describe("site and project data", () => {
       "aniugnay",
       "brewscout",
       "csc-live",
+      "ai-detector-paper",
     ]);
 
     const all = listProjects({
@@ -87,6 +89,7 @@ describe("site and project data", () => {
       "aniugnay",
       "brewscout",
       "csc-live",
+      "ai-detector-paper",
       "t201-draft",
     ]);
   });
@@ -97,6 +100,7 @@ describe("site and project data", () => {
       "aniugnay",
       "brewscout",
       "csc-live",
+      "ai-detector-paper",
     ]);
     expect(
       getProject("t201-draft", { projects: SAMPLE_WITH_DRAFT }),
@@ -108,7 +112,13 @@ describe("site and project data", () => {
       listProjects({ projects: SAMPLE_WITH_DRAFT }).map(
         (project) => project.slug,
       ),
-    ).toEqual(["aniugnay", "brewscout", "csc-live", "t201-draft"]);
+    ).toEqual([
+      "aniugnay",
+      "brewscout",
+      "csc-live",
+      "ai-detector-paper",
+      "t201-draft",
+    ]);
     expect(
       getProject("t201-draft", { projects: SAMPLE_WITH_DRAFT })?.slug,
     ).toBe("t201-draft");
@@ -138,6 +148,11 @@ describe("site and project data", () => {
     expect(cscLive?.caseStudy).toBe(false);
     expect(cscLive?.live).toBe("");
     expect(cscLive?.screenshot.src).toBe("/work/csc-live.jpg");
+
+    const aiDetector = getProject("ai-detector-paper", { includeDrafts: false });
+    expect(aiDetector?.caseStudy).toBe(false);
+    expect(aiDetector?.live).toBe("");
+    expect(aiDetector?.repo).toBe("https://github.com/Hyuga18/ai-detector-paper");
   });
 
   it("wraps nextProject across visible case studies only", () => {
@@ -161,6 +176,9 @@ describe("site and project data", () => {
     ).toBe("aniugnay");
     expect(nextProject("csc-live", { includeDrafts: true })).toBeUndefined();
     expect(
+      nextProject("ai-detector-paper", { includeDrafts: true }),
+    ).toBeUndefined();
+    expect(
       nextProject("t201-draft", {
         includeDrafts: false,
         projects: SAMPLE_WITH_DRAFT,
@@ -175,6 +193,20 @@ describe("site and project data", () => {
   it("never exposes a phone number anywhere in PROJECTS or PERSON", () => {
     const serialized = JSON.stringify({ PERSON, PROJECTS });
     expect(serialized).not.toMatch(/(?:\+63|0)[\s.-]*9\d{2}/);
+  });
+
+  it("uses strict https URLs for external project links and internal /work/ screenshot paths", () => {
+    for (const project of PROJECTS) {
+      if (project.live) {
+        expect(project.live).toMatch(/^https:\/\/[^\s]+$/);
+        expect(new URL(project.live).protocol).toBe("https:");
+      }
+      if (project.repo) {
+        expect(project.repo).toMatch(/^https:\/\/[^\s]+$/);
+        expect(new URL(project.repo).protocol).toBe("https:");
+      }
+      expect(project.screenshot.src).toMatch(/^\/work\/[a-z0-9-]+\.(?:jpg|png|webp)$/);
+    }
   });
 
   it("has committed screenshot files in public/ for every case-study project", () => {

@@ -27,6 +27,7 @@ export function Education() {
         </Reveal>
 
         <Reveal delay={2} className="space-y-4 lg:col-span-4">
+          <h3 className="type-subhead text-ink">Leadership</h3>
           <div>
             <p className="text-base font-semibold text-ink">
               Head Technical Director, Central Student Council

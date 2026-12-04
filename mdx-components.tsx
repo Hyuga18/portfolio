@@ -4,12 +4,26 @@ import Link from "next/link";
 import type { ComponentPropsWithoutRef } from "react";
 
 const linkClassName =
-  "font-semibold text-ink underline decoration-2 underline-offset-4 transition-colors duration-150 hover:text-muted motion-reduce:transition-none";
+  "font-semibold text-ink underline decoration-2 underline-offset-4 transition-colors duration-150 hover:text-accent motion-reduce:transition-none";
 
 const INTERNAL_ORIGIN = "https://internal.invalid";
+const CONTROL_CHAR_RE = /[\u0000-\u001f\u007f]/;
+
+function isSafeExternalUrl(href: string): boolean {
+  if (CONTROL_CHAR_RE.test(href)) {
+    return false;
+  }
+
+  try {
+    const parsed = new URL(href);
+    return parsed.protocol === "http:" || parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
 
 function isSafeInternalPath(href: string): boolean {
-  if (!href.startsWith("/") || /[\u0000-\u001f\u007f\\]/.test(href)) {
+  if (!href.startsWith("/") || CONTROL_CHAR_RE.test(href) || href.includes("\\")) {
     return false;
   }
 
@@ -77,7 +91,7 @@ const baseComponents: MDXComponents = {
       return <span className="text-ink">{children}</span>;
     }
 
-    if (/^https?:\/\//.test(href)) {
+    if (isSafeExternalUrl(href)) {
       return (
         <a
           href={href}
@@ -98,7 +112,10 @@ const baseComponents: MDXComponents = {
       );
     }
 
-    if (href.startsWith("#") || href.startsWith("mailto:")) {
+    if (
+      !CONTROL_CHAR_RE.test(href) &&
+      (href.startsWith("#") || href.startsWith("mailto:"))
+    ) {
       return (
         <a href={href} className={linkClassName}>
           {children}
@@ -109,7 +126,7 @@ const baseComponents: MDXComponents = {
     return <span className="text-ink">{children}</span>;
   },
   img: ({ src, alt = "", width, height }: ComponentPropsWithoutRef<"img">) => {
-    if (!src || typeof src !== "string") {
+    if (!src || typeof src !== "string" || !isSafeInternalPath(src)) {
       return null;
     }
 

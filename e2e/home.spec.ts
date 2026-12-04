@@ -28,6 +28,14 @@ test.describe("home page structure and links", () => {
     expect(homeHeaders["permissions-policy"]).toBe(
       "camera=(), microphone=(), geolocation=()",
     );
+    expect(homeHeaders["content-security-policy"]).toContain(
+      "default-src 'self'",
+    );
+    expect(homeHeaders["content-security-policy"]).toContain(
+      "frame-ancestors 'none'",
+    );
+    expect(homeHeaders["cross-origin-opener-policy"]).toBe("same-origin");
+    expect(homeHeaders["x-dns-prefetch-control"]).toBe("off");
     expect(homeHeaders["x-powered-by"]).toBeUndefined();
 
     const h1s = page.getByRole("heading", { level: 1 });

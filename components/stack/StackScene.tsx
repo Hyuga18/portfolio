@@ -47,7 +47,7 @@ type ThemePalette = {
 };
 
 const FALLBACK_PALETTE: Record<ResolvedTheme, ThemePalette> = {
-  light: { accent: "#1f6576", bg: "#dedad3" },
+  light: { accent: "#1a5968", bg: "#dedad3" },
   dark: { accent: "#5fc6dc", bg: "#0d0e0e" },
 };
 

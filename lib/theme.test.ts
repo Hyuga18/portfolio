@@ -11,12 +11,17 @@ import {
 describe("theme helpers", () => {
   afterEach(() => {
     // Detach any pre-hydration skip listeners installed by themeInitScript.
-    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    (
+      window as Window & { __cleanupOpeningPreSkip?: () => void }
+    ).__cleanupOpeningPreSkip?.();
     window.localStorage.clear();
     window.sessionStorage.clear();
     delete document.documentElement.dataset.theme;
+    delete document.documentElement.dataset.opening;
     delete document.documentElement.dataset.openingSkipped;
     document.documentElement.className = "";
+    window.history.replaceState(null, "", "/");
+    vi.useRealTimers();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
@@ -107,15 +112,67 @@ describe("theme helpers", () => {
 
   it("records a pre-hydration opening skip once and skips listener attachment when opening already ran", () => {
     new Function(themeInitScript)();
+    expect(document.documentElement.dataset.opening).toBe("active");
     expect(document.documentElement.dataset.openingSkipped).toBeUndefined();
 
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    expect(document.documentElement.dataset.opening).toBeUndefined();
     expect(document.documentElement.dataset.openingSkipped).toBe("1");
     expect(window.sessionStorage.getItem("opening")).toBe("1");
 
     delete document.documentElement.dataset.openingSkipped;
     new Function(themeInitScript)();
+    expect(document.documentElement.dataset.opening).toBeUndefined();
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    expect(document.documentElement.dataset.openingSkipped).toBeUndefined();
+  });
+
+  it("does not activate pre-paint opening under reduced motion or off the home route", () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query === "(prefers-reduced-motion: reduce)",
+    }));
+
+    new Function(themeInitScript)();
+    expect(document.documentElement.dataset.opening).toBeUndefined();
+
+    vi.stubGlobal("matchMedia", () => ({ matches: false }));
+    window.history.replaceState(null, "", "/work/aniugnay");
+    new Function(themeInitScript)();
+    expect(document.documentElement.dataset.opening).toBeUndefined();
+  });
+
+  it("fails open, records skipped state, and detaches listeners if hydration never runs", () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("matchMedia", () => ({ matches: false }));
+
+    new Function(themeInitScript)();
+    expect(document.documentElement.dataset.opening).toBe("active");
+
+    vi.advanceTimersByTime(6000);
+    expect(document.documentElement.dataset.opening).toBeUndefined();
+    expect(document.documentElement.dataset.openingSkipped).toBe("1");
+    expect(window.sessionStorage.getItem("opening")).toBe("1");
+
+    // Listeners were detached by the timeout, so subsequent events do not re-stamp openingSkipped.
+    delete document.documentElement.dataset.openingSkipped;
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    expect(document.documentElement.dataset.openingSkipped).toBeUndefined();
+  });
+
+  it("exposes a pre-skip cleanup hook that detaches listeners and cancels the fail-open timer", () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("matchMedia", () => ({ matches: false }));
+
+    new Function(themeInitScript)();
+    expect(document.documentElement.dataset.opening).toBe("active");
+
+    (
+      window as Window & { __cleanupOpeningPreSkip?: () => void }
+    ).__cleanupOpeningPreSkip?.();
+
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    expect(document.documentElement.dataset.openingSkipped).toBeUndefined();
+    vi.advanceTimersByTime(6000);
     expect(document.documentElement.dataset.openingSkipped).toBeUndefined();
   });
 

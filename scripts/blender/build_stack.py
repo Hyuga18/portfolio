@@ -6,7 +6,7 @@ exports clean, uncompressed binary glTF 2.0 (.glb) assets for Three.js / R3F.
 Usage:
   /Applications/Blender.app/Contents/MacOS/Blender \
     --background --factory-startup --python scripts/blender/build_stack.py -- \
-    --layer all --out-dir public/models [--save-blend /tmp/stack.blend]
+    --layer all --out-dir public/models [--save-blend stack.blend]
 """
 
 from __future__ import annotations

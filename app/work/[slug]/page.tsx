@@ -16,6 +16,12 @@ import { PERSON } from "@/lib/site";
 
 const PLACEHOLDER_SLUG = "__placeholder__";
 
+const LAYER_LABELS = {
+  interface: "Interface",
+  api: "API",
+  data: "Data",
+} as const;
+
 export const ensureStatic = "navigation";
 // Awaiting params outside Suspense keeps invalid/draft slugs returning HTTP 404 instead of a 200 shell.
 export const instant = false;
@@ -109,19 +115,29 @@ export default async function CaseStudyPage({
       <Nav homeHref="/" />
 
       <main id="main-content" className="flex-1">
-        <section className="ground-band pt-8 pb-14 sm:pt-12 sm:pb-20">
+        <section
+          aria-labelledby="case-study-heading"
+          className="ground-band pt-8 pb-14 sm:pt-12 sm:pb-20"
+        >
           <div className="page-wrap">
             <Link href="/#work" className="link-action">
               Back to selected work
             </Link>
 
             <div className="mt-8 flex flex-wrap items-center gap-4 sm:gap-5">
-              <h1 className="type-display text-ink">{project.name}</h1>
-              <StackMark
-                layers={project.layers}
-                size={44}
-                className="shrink-0"
-              />
+              <h1 id="case-study-heading" className="type-display text-ink">
+                {project.name}
+              </h1>
+              <div className="inline-flex items-center gap-3">
+                <StackMark
+                  layers={project.layers}
+                  size={44}
+                  className="shrink-0"
+                />
+                <span className="text-base font-semibold text-muted">
+                  {project.layers.map((layer) => LAYER_LABELS[layer]).join(" · ")}
+                </span>
+              </div>
             </div>
 
             <p className="mt-5 max-w-[54ch] text-lg leading-[1.55] text-muted">
@@ -224,12 +240,15 @@ export default async function CaseStudyPage({
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-6">
+                <div className="flex flex-wrap items-center gap-6">
                 <Link href={`/work/${next.slug}`} className="btn-primary">
                   Read {next.name}
                 </Link>
-                <Link href="/#work" className="link-action">
-                  Back to selected work
+                <a href={PERSON.cvPath} download className="link-action">
+                  Download CV
+                </a>
+                <Link href="/#contact" className="link-action">
+                  Contact
                 </Link>
               </div>
             </div>

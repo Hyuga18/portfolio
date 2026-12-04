@@ -24,6 +24,9 @@ describe("Work section", () => {
     expect(
       screen.getByRole("heading", { level: 3, name: "CSC L.I.V.E." }),
     ).toBeDefined();
+    expect(
+      screen.getByRole("heading", { level: 3, name: "AI Detector Paper" }),
+    ).toBeDefined();
 
     expect(screen.getAllByRole("img")).toHaveLength(2);
 
@@ -52,6 +55,15 @@ describe("Work section", () => {
       expect(link.getAttribute("rel")).toContain("noopener");
       expect(link.getAttribute("aria-describedby")).toMatch(/^project-/);
     }
+
+    const sourceLink = screen.getByRole("link", { name: "View source" });
+    expect(sourceLink.getAttribute("href")).toBe(
+      "https://github.com/Hyuga18/ai-detector-paper",
+    );
+    expect(sourceLink.getAttribute("rel")).toContain("noopener");
+    expect(sourceLink.getAttribute("aria-describedby")).toBe(
+      "project-ai-detector-paper",
+    );
   });
 
   it("keeps featured screenshots and live links visible when a case study is hidden as a draft", () => {
@@ -75,6 +87,9 @@ describe("Work section", () => {
     ).toHaveLength(2);
     expect(
       screen.getByRole("heading", { level: 3, name: "CSC L.I.V.E." }),
+    ).toBeDefined();
+    expect(
+      screen.getByRole("heading", { level: 3, name: "AI Detector Paper" }),
     ).toBeDefined();
   });
 });

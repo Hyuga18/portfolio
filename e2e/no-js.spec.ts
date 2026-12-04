@@ -20,6 +20,18 @@ test.describe("JavaScript disabled", () => {
 
     const htmlClasses = await page.locator("html").getAttribute("class");
     expect(htmlClasses ?? "").not.toMatch(/\bjs\b/);
+    await expect(page.locator("html")).not.toHaveAttribute("data-opening");
+
+    for (const selector of [
+      "h1",
+      "[data-opening-photo]",
+      "[data-opening-still]",
+    ]) {
+      const el = page.locator(selector).first();
+      await expect(el).toBeVisible();
+      const effectiveOpacity = await el.evaluate(computeEffectiveOpacity);
+      expect(effectiveOpacity).toBe(1);
+    }
 
     for (const id of ["work", "experience", "about", "education", "contact"]) {
       const heading = page.locator(`#${id} h2`);

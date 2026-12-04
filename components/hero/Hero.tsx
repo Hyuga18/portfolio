@@ -24,7 +24,9 @@ const STACK_STYLE = {
 } as CSSProperties;
 
 export function Hero({ stack }: HeroProps) {
-  const { playing, t, total, skip } = useOpening();
+  const { playing, t, total, start, skip } = useOpening({
+    waitForReady: stack === undefined,
+  });
   const tp = playing ? typeProgress(t, total) : 1;
   const pp = playing ? photoProgress(t, total) : 1;
 
@@ -45,7 +47,13 @@ export function Hero({ stack }: HeroProps) {
     stack !== undefined ? (
       stack
     ) : (
-      <HeroStack openingT={t} opening={total} onUseStill={skip} />
+      <HeroStack
+        openingT={t}
+        opening={total}
+        openingActive={playing}
+        onReady={start}
+        onUseStill={skip}
+      />
     );
 
   return (
@@ -58,6 +66,7 @@ export function Hero({ stack }: HeroProps) {
           <div className="hero-stage relative flex flex-col lg:h-full">
             <h1
               id="hero-heading"
+              data-opening-heading=""
               className="type-poster text-ink"
               style={headingStyle}
             >
@@ -87,7 +96,11 @@ export function Hero({ stack }: HeroProps) {
               <div
                 className={`relative ${HERO_Z.photo} aspect-[662/1111] h-full max-w-full lg:pointer-events-none lg:absolute lg:bottom-0 lg:left-[57%] lg:h-[92%] lg:-translate-x-1/2`}
               >
-                <div className="relative h-full w-full" style={photoStyle}>
+                <div
+                  data-opening-photo=""
+                  className="relative h-full w-full"
+                  style={photoStyle}
+                >
                   <Image
                     src="/me.png"
                     alt="Meinard Ga in a dark suit, looking to the side"
