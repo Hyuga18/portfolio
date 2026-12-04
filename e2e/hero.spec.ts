@@ -316,7 +316,7 @@ test.describe("Hero 3D Stack, opening, and still fallback", () => {
     expect(errors).toEqual([]);
   });
 
-  test("separates Meinard, the 3D Stack, the portrait, and Ga on desktop", async ({
+  test("separates Meinard, the 3D Stack, the portrait, and Ga across standard and tall desktop viewports", async ({
     page,
   }, testInfo) => {
     test.skip(
@@ -329,36 +329,70 @@ test.describe("Hero 3D Stack, opening, and still fallback", () => {
     await page.goto("/");
     await page.evaluate(() => document.fonts.ready);
 
-    const boxes = await page.evaluate(() => {
-      const spans = Array.from(document.querySelectorAll<HTMLElement>("h1 span"));
-      const rangeRect = (el: HTMLElement) => {
-        const range = document.createRange();
-        range.selectNodeContents(el);
-        const r = range.getBoundingClientRect();
-        return { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
-      };
-      const stack = document.querySelector<HTMLElement>(".hero-stack-box");
-      const photo = document.querySelector<HTMLElement>("[data-opening-photo]");
-      if (spans.length < 2 || !stack || !photo) return null;
-      const sr = stack.getBoundingClientRect();
-      const pr = photo.getBoundingClientRect();
-      return {
-        meinard: rangeRect(spans[0]),
-        ga: rangeRect(spans[1]),
-        stack: { left: sr.left, right: sr.right, top: sr.top, bottom: sr.bottom },
-        photo: { left: pr.left, right: pr.right, top: pr.top, bottom: pr.bottom },
-      };
-    });
+    const desktopViewports = [
+      { width: 1440, height: 900 },
+      { width: 1024, height: 768 },
+      { width: 1024, height: 900 },
+      { width: 1024, height: 1366 },
+      { width: 1280, height: 1024 },
+      { width: 1600, height: 1080 },
+    ] as const;
 
-    expect(boxes).not.toBeNull();
-    // "Meinard" sits cleanly above and left of the portrait (zero letters occluded behind the head).
-    expect(boxes!.meinard.bottom).toBeLessThanOrEqual(boxes!.photo.top + 8);
-    // The 3D Stack center sits to the left of the portrait center so all 3 layers stay unobstructed.
-    const stackCenterX = (boxes!.stack.left + boxes!.stack.right) / 2;
-    const photoCenterX = (boxes!.photo.left + boxes!.photo.right) / 2;
-    expect(stackCenterX).toBeLessThan(photoCenterX - 180);
-    // "Ga" sits to the right of the portrait without colliding.
-    expect(boxes!.ga.left).toBeGreaterThanOrEqual(boxes!.photo.right - 8);
+    for (const viewport of desktopViewports) {
+      await page.setViewportSize(viewport);
+      await page.evaluate(
+        () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),
+      );
+
+      const boxes = await page.evaluate(() => {
+        const spans = Array.from(
+          document.querySelectorAll<HTMLElement>("h1 span"),
+        );
+        const rangeRect = (el: HTMLElement) => {
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          const r = range.getBoundingClientRect();
+          return { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
+        };
+        const stack = document.querySelector<HTMLElement>(".hero-stack-box");
+        const photo = document.querySelector<HTMLElement>("[data-opening-photo]");
+        if (spans.length < 2 || !stack || !photo) return null;
+        const sr = stack.getBoundingClientRect();
+        const pr = photo.getBoundingClientRect();
+        return {
+          meinard: rangeRect(spans[0]),
+          ga: rangeRect(spans[1]),
+          stack: {
+            left: sr.left,
+            right: sr.right,
+            top: sr.top,
+            bottom: sr.bottom,
+          },
+          photo: {
+            left: pr.left,
+            right: pr.right,
+            top: pr.top,
+            bottom: pr.bottom,
+          },
+        };
+      });
+
+      const label = `${viewport.width}x${viewport.height}`;
+      expect(boxes, label).not.toBeNull();
+      // "Meinard" sits cleanly above and left of the portrait (zero letters occluded behind the head).
+      expect(boxes!.meinard.bottom, label).toBeLessThanOrEqual(
+        boxes!.photo.top + 8,
+      );
+      // The 3D Stack center sits to the left of the portrait center so all 3 layers stay unobstructed.
+      const stackCenterX = (boxes!.stack.left + boxes!.stack.right) / 2;
+      const photoCenterX = (boxes!.photo.left + boxes!.photo.right) / 2;
+      expect(stackCenterX, label).toBeLessThan(photoCenterX - 180);
+      // "Ga" sits to the right of the portrait without colliding, including on tall lg/xl viewports.
+      expect(boxes!.ga.left, label).toBeGreaterThanOrEqual(
+        boxes!.photo.right - 8,
+      );
+    }
+
     expect(errors).toEqual([]);
   });
 });

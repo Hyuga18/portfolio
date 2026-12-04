@@ -268,7 +268,7 @@ export function HeroStack({
           alt={STACK_ARIA_LABEL}
           width={1200}
           height={900}
-          sizes="(min-width: 1024px) 62vw, 100vw"
+          sizes="(min-width: 1600px) 544px, (min-width: 1024px) 34vw, 58vw"
           data-opening-still=""
           className={
             hideStill

@@ -30,7 +30,7 @@ test.describe("case study routes (/work/[slug])", () => {
 
   test("links both published case studies from home and renders AniUgnay and Brewscout end to end", async ({
     page,
-  }) => {
+  }, testInfo) => {
     const errors = trackPageErrors(page);
 
     await page.goto("/");
@@ -169,6 +169,26 @@ test.describe("case study routes (/work/[slug])", () => {
       "brewscout-what-id-do-next",
     ]) {
       await expect(page.locator(`h2#${id}`)).toHaveCount(1);
+    }
+
+    if (testInfo.project.name === "desktop") {
+      await page.evaluate(() => window.scrollTo(0, 0));
+      const sectionNav = page.getByRole("navigation", {
+        name: "Case study sections",
+      });
+      await expect(sectionNav).toBeVisible();
+      await sectionNav
+        .getByRole("link", { name: "The hardest part" })
+        .click();
+      await expect(page).toHaveURL(
+        /\/work\/brewscout#brewscout-the-hardest-part$/,
+      );
+      await expect(
+        page.locator("h2#brewscout-the-hardest-part"),
+      ).toBeInViewport();
+      await expect
+        .poll(() => page.evaluate(() => window.scrollY))
+        .toBeGreaterThan(0);
     }
 
     const brewscoutText = await page.evaluate(() => document.body.innerText);
