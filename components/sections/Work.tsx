@@ -32,8 +32,8 @@ export function Work() {
                     <Image
                       src={project.screenshot.src}
                       alt={project.screenshot.alt}
-                      width={1440}
-                      height={900}
+                      width={project.screenshot.width}
+                      height={project.screenshot.height}
                       sizes="(min-width: 1440px) 760px, (min-width: 1024px) 58vw, 100vw"
                       className="h-full w-full object-cover object-top transition-transform duration-500 ease-out group-hover:scale-[1.015] motion-reduce:transition-none motion-reduce:group-hover:scale-100 [[data-theme=dark]_&]:brightness-[0.94]"
                     />

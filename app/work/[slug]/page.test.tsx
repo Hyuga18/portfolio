@@ -1,3 +1,5 @@
+import type { MDXComponents } from "mdx/types";
+import type { ElementType } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 
@@ -10,34 +12,46 @@ vi.mock("next/navigation", () => ({
 }));
 
 vi.mock("@/content/work/aniugnay.mdx", () => ({
-  default: function AniUgnayMdxStub() {
+  default: function AniUgnayMdxStub({
+    components,
+  }: {
+    components?: MDXComponents;
+  }) {
+    const H2 = (components?.h2 ?? "h2") as ElementType;
+    const P = (components?.p ?? "p") as ElementType;
     return (
       <>
-        <h2>The problem</h2>
-        <p>Direct agricultural trading in Cavite.</p>
-        <h2>What I built</h2>
-        <p>Marketplace and admin workflows.</p>
-        <h2>The hardest part</h2>
-        <p>Keeping mock and database modes aligned.</p>
-        <h2>What I&apos;d do next</h2>
-        <p>Complete pilot testing.</p>
+        <H2>The problem</H2>
+        <P>Direct agricultural trading in Cavite.</P>
+        <H2>What I built</H2>
+        <P>Marketplace and admin workflows.</P>
+        <H2>The hardest part</H2>
+        <P>Keeping mock and database modes aligned.</P>
+        <H2>What I&apos;d do next</H2>
+        <P>Complete pilot testing.</P>
       </>
     );
   },
 }));
 
 vi.mock("@/content/work/brewscout.mdx", () => ({
-  default: function BrewscoutMdxStub() {
+  default: function BrewscoutMdxStub({
+    components,
+  }: {
+    components?: MDXComponents;
+  }) {
+    const H2 = (components?.h2 ?? "h2") as ElementType;
+    const P = (components?.p ?? "p") as ElementType;
     return (
       <>
-        <h2>The problem</h2>
-        <p>Missing structured café details.</p>
-        <h2>What I built</h2>
-        <p>Spatial directory for 50 Cavite cafés.</p>
-        <h2>The hardest part</h2>
-        <p>Fast Manila-timezone opening hours.</p>
-        <h2>What I&apos;d do next</h2>
-        <p>Expand verified coverage.</p>
+        <H2>The problem</H2>
+        <P>Missing structured café details.</P>
+        <H2>What I built</H2>
+        <P>Spatial directory for 50 Cavite cafés.</P>
+        <H2>The hardest part</H2>
+        <P>Fast Manila-timezone opening hours.</P>
+        <H2>What I&apos;d do next</H2>
+        <P>Expand verified coverage.</P>
       </>
     );
   },
@@ -107,6 +121,19 @@ describe("case study page (/work/[slug])", () => {
           url: "/work/aniugnay.jpg",
           width: 1440,
           height: 900,
+        },
+      ],
+    });
+
+    const brewscoutMeta = await generateMetadata({
+      params: Promise.resolve({ slug: "brewscout" }),
+    });
+    expect(brewscoutMeta.openGraph).toMatchObject({
+      images: [
+        {
+          url: "/work/brewscout.jpg",
+          width: 1264,
+          height: 790,
         },
       ],
     });
@@ -198,6 +225,9 @@ describe("case study page (/work/[slug])", () => {
       "#aniugnay-the-hardest-part",
       "#aniugnay-what-id-do-next",
     ]);
+    for (const href of sectionHrefs) {
+      expect(container.querySelector(`h2#${href!.slice(1)}`)).not.toBeNull();
+    }
   });
 
   it("renders Brewscout with its public GitHub link and wraps next project to AniUgnay in production", async () => {
@@ -205,7 +235,7 @@ describe("case study page (/work/[slug])", () => {
     const element = await CaseStudyPage({
       params: Promise.resolve({ slug: "brewscout" }),
     });
-    render(element);
+    const { container } = render(element);
 
     expect(
       screen.getByRole("heading", { level: 1, name: "Brewscout" }),
@@ -219,5 +249,16 @@ describe("case study page (/work/[slug])", () => {
 
     const nextLink = screen.getByRole("link", { name: /AniUgnay/i });
     expect(nextLink.getAttribute("href")).toBe("/work/aniugnay");
+
+    const sectionNav = screen.getByRole("navigation", {
+      name: "Case study sections",
+    });
+    const sectionLinks = Array.from(sectionNav.querySelectorAll("a"));
+    expect(sectionLinks).toHaveLength(4);
+    for (const link of sectionLinks) {
+      const href = link.getAttribute("href");
+      expect(href).toMatch(/^#brewscout-/);
+      expect(container.querySelector(`h2#${href!.slice(1)}`)).not.toBeNull();
+    }
   });
 });

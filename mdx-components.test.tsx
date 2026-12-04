@@ -129,11 +129,50 @@ describe("mdx-components", () => {
       createMDXComponents("brewscout").h2,
     );
     const { container: prefixed } = render(
-      <PrefixedH2>The hardest part</PrefixedH2>,
+      <div>
+        <PrefixedH2>The hardest part</PrefixedH2>
+        <PrefixedH2>
+          Using <code>PostGIS</code> &amp; <em>MapLibre</em>
+        </PrefixedH2>
+        <PrefixedH2 id="">What I&apos;d do next</PrefixedH2>
+        <PrefixedH2 id="   ">Whitespace id</PrefixedH2>
+        <PrefixedH2 id="custom-anchor">Custom heading</PrefixedH2>
+        <PrefixedH2 id="brewscout-already-prefixed">Already prefixed</PrefixedH2>
+        <PrefixedH2>!!!</PrefixedH2>
+      </div>,
     );
-    expect(prefixed.querySelector("h2")?.getAttribute("id")).toBe(
+    const prefixedHeadings = prefixed.querySelectorAll("h2");
+    expect(prefixedHeadings[0]?.getAttribute("id")).toBe(
       "brewscout-the-hardest-part",
     );
+    expect(prefixedHeadings[1]?.getAttribute("id")).toBe(
+      "brewscout-using-postgis-maplibre",
+    );
+    expect(prefixedHeadings[2]?.getAttribute("id")).toBe(
+      "brewscout-what-id-do-next",
+    );
+    expect(prefixedHeadings[3]?.getAttribute("id")).toBe(
+      "brewscout-whitespace-id",
+    );
+    expect(prefixedHeadings[4]?.getAttribute("id")).toBe(
+      "brewscout-custom-anchor",
+    );
+    expect(prefixedHeadings[5]?.getAttribute("id")).toBe(
+      "brewscout-already-prefixed",
+    );
+    expect(prefixedHeadings[6]?.getAttribute("id")).toBeNull();
+
+    const { container: nested } = render(
+      <div>
+        <Heading2>
+          Shipping <code>Next.js</code> <em>16</em>
+        </Heading2>
+        <Heading2 id="">Fallback on empty id</Heading2>
+      </div>,
+    );
+    const nestedHeadings = nested.querySelectorAll("h2");
+    expect(nestedHeadings[0]?.getAttribute("id")).toBe("shipping-next-js-16");
+    expect(nestedHeadings[1]?.getAttribute("id")).toBe("fallback-on-empty-id");
 
     const p = container.querySelector("p");
     expect(p?.className).toContain("max-w-[62ch]");

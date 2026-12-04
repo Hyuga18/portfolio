@@ -1,7 +1,11 @@
 import type { MDXComponents } from "mdx/types";
 import Image from "next/image";
 import Link from "next/link";
-import type { ComponentPropsWithoutRef, ReactNode } from "react";
+import {
+  isValidElement,
+  type ComponentPropsWithoutRef,
+  type ReactNode,
+} from "react";
 
 const linkClassName =
   "font-semibold text-ink underline decoration-2 underline-offset-4 transition-colors duration-150 hover:text-accent motion-reduce:transition-none";
@@ -53,6 +57,9 @@ function extractHeadingText(node: ReactNode): string {
   if (Array.isArray(node)) {
     return node.map(extractHeadingText).join("");
   }
+  if (isValidElement<{ children?: ReactNode }>(node)) {
+    return extractHeadingText(node.props.children);
+  }
   return "";
 }
 
@@ -65,12 +72,25 @@ function slugifyHeading(node: ReactNode): string | undefined {
   return slug || undefined;
 }
 
+function createHeading2(idPrefix?: string) {
+  return function Heading2({ children, id }: ComponentPropsWithoutRef<"h2">) {
+    const slug = id?.trim() || slugifyHeading(children);
+    const resolvedId = slug
+      ? idPrefix && !slug.startsWith(`${idPrefix}-`)
+        ? `${idPrefix}-${slug}`
+        : slug
+      : undefined;
+
+    return (
+      <h2 id={resolvedId} className={h2ClassName}>
+        {children}
+      </h2>
+    );
+  };
+}
+
 const baseComponents: MDXComponents = {
-  h2: ({ children, id }) => (
-    <h2 id={id ?? slugifyHeading(children)} className={h2ClassName}>
-      {children}
-    </h2>
-  ),
+  h2: createHeading2(),
   h3: ({ children }) => (
     <h3 className="mt-8 mb-3 text-lg font-semibold text-ink">{children}</h3>
   ),
@@ -177,17 +197,7 @@ export function createMDXComponents(idPrefix?: string): MDXComponents {
 
   return {
     ...baseComponents,
-    h2: ({ children, id }) => {
-      const slug = id ?? slugifyHeading(children);
-      return (
-        <h2
-          id={slug ? `${idPrefix}-${slug}` : undefined}
-          className={h2ClassName}
-        >
-          {children}
-        </h2>
-      );
-    },
+    h2: createHeading2(idPrefix),
   };
 }
 

@@ -305,7 +305,6 @@
       width: var(--stack-desktop-width);
       max-width: 34rem;
       aspect-ratio: var(--stack-desktop-aspect);
-      transform: translate(-50%, -50%);
     }
   }
 

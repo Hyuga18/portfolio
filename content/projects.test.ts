@@ -22,7 +22,12 @@ const SAMPLE_WITH_DRAFT: readonly Project[] = [
     live: "",
     dates: "2026",
     layers: ["interface", "api", "data"],
-    screenshot: { src: "/experience/t201.jpg", alt: "T201 draft" },
+    screenshot: {
+      src: "/experience/t201.jpg",
+      alt: "T201 draft",
+      width: 1440,
+      height: 900,
+    },
     draft: true,
     caseStudy: true,
   },
@@ -138,11 +143,15 @@ describe("site and project data", () => {
     expect(aniugnay?.dates).toBe("2026 – present");
     expect(aniugnay?.repo).toBeUndefined();
     expect(aniugnay?.screenshot.src).toBe("/work/aniugnay.jpg");
+    expect(aniugnay?.screenshot.width).toBe(1440);
+    expect(aniugnay?.screenshot.height).toBe(900);
 
     const brewscout = getProject("brewscout", { includeDrafts: false });
     expect(brewscout?.live).toBe("https://brewscout-hyuga.vercel.app");
     expect(brewscout?.repo).toBe("https://github.com/Hyuga18/Brewscout");
     expect(brewscout?.screenshot.src).toBe("/work/brewscout.jpg");
+    expect(brewscout?.screenshot.width).toBe(1264);
+    expect(brewscout?.screenshot.height).toBe(790);
 
     const cscLive = getProject("csc-live", { includeDrafts: false });
     expect(cscLive?.caseStudy).toBe(false);
