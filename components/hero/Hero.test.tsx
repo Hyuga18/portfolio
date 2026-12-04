@@ -6,6 +6,7 @@ describe("Hero", () => {
   afterEach(() => {
     cleanup();
     window.sessionStorage.clear();
+    delete document.documentElement.dataset.opening;
     delete document.documentElement.dataset.openingSkipped;
   });
 

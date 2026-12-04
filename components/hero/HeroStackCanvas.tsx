@@ -73,7 +73,7 @@ export default function HeroStackCanvas({
   onReady,
 }: HeroStackCanvasProps) {
   const pointer = useMemo(() => ({ x: 0, y: 0 }), []);
-  const createdCleanupRef = useRef<(() => void) | null>(null);
+  const [canvasEl, setCanvasEl] = useState<HTMLCanvasElement | null>(null);
   const [modelsReady, setModelsReady] = useState(false);
 
   const handleSceneReady = useCallback(() => {
@@ -101,11 +101,18 @@ export default function HeroStackCanvas({
   }, [active, reducedMotion, pointer]);
 
   useEffect(() => {
-    return () => {
-      createdCleanupRef.current?.();
-      createdCleanupRef.current = null;
+    if (!canvasEl) {
+      return;
+    }
+    const handleContextLost = (event: Event) => {
+      event.preventDefault();
+      onSlowFps();
     };
-  }, []);
+    canvasEl.addEventListener("webglcontextlost", handleContextLost);
+    return () => {
+      canvasEl.removeEventListener("webglcontextlost", handleContextLost);
+    };
+  }, [canvasEl, onSlowFps]);
 
   return (
     <Canvas
@@ -114,24 +121,13 @@ export default function HeroStackCanvas({
       camera={{ position: [0, 0.15, 6.8], fov: 36 }}
       gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
       onCreated={({ gl }) => {
-        createdCleanupRef.current?.();
-
         // Frosted glass (roughness 0.28) blurs the transmission pass anyway, so 1/4 res cuts GPU/CPU fill cost 16x.
         gl.transmissionResolutionScale = 0.25;
 
         const canvas = gl.domElement;
         canvas.setAttribute("role", "img");
         canvas.setAttribute("aria-label", ariaLabel);
-
-        const handleContextLost = (event: Event) => {
-          event.preventDefault();
-          onSlowFps();
-        };
-        canvas.addEventListener("webglcontextlost", handleContextLost);
-
-        createdCleanupRef.current = () => {
-          canvas.removeEventListener("webglcontextlost", handleContextLost);
-        };
+        setCanvasEl(canvas);
       }}
     >
       <FpsMonitor

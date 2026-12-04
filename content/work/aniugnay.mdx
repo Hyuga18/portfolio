@@ -6,12 +6,12 @@ AniUgnay (from *ani*, harvest, and *ugnay*, connection) is our four-student BSIT
 
 ## What I built
 
-AniUgnay runs on Next.js, React, TypeScript, Tailwind CSS, and Supabase (PostgreSQL, Auth, Storage, and Row Level Security), shipped to production at `aniugnay.me`.
+AniUgnay runs on Next.js, React, TypeScript, Tailwind CSS, and Supabase (PostgreSQL, Auth, Storage, and Row Level Security), shipped to production at [aniugnay.me](https://aniugnay.me).
 
 - Buyers browse listings by farm or produce type, manage a basket, check out with cash or Xendit test-mode online payments (GCash, Maya, and card), and track pickup, farm delivery, or courier orders. Verified business accounts see wholesale quantity tiers that stay hidden from public shoppers.
 - Farmers manage listings capped per farm, track stock history, issue per-buyer vouchers, fulfill orders from a daily Today view, and follow weekly statements and payouts. Farm addresses validate against official PSGC barangay records across Cavite.
 - Administrators review farmer and business verification documents, moderate listings, resolve order disputes and refunds, and track payouts and commissions behind TOTP multi-factor authentication and an append-only database audit log.
-- An offline Python pipeline produces next-month farmgate price outlooks for 15 commodities (three research crops: ampalaya, long purple eggplant, and green papaya, plus 12 other Cavite commodities), comparing price-only and ERA5 weather-informed Random Forest and Gradient Boosting models against a "same as last month" baseline.
+- An offline Python pipeline produces next-month farmgate price outlooks for 15 commodities (three research crops: ampalaya, long purple eggplant, and green papaya, plus 12 other Cavite commodities), comparing price-only and ERA5 weather-informed Random Forest and Gradient Boosting models against a “same as last month” baseline.
 - A hybrid shopping and order assistant answers routine lookups with deterministic rules and falls back to Gemini Flash-Lite grounded strictly in the signed-in user's own database records.
 
 We started with a browser-only mock mode during the proposal stage so panelists and groupmates could walk through every screen without Docker or keys, then migrated accounts, catalog, stock, orders, payments, and security controls into Supabase one milestone at a time.
@@ -22,7 +22,7 @@ Two engineering problems took the most care: securing a multi-role database shar
 
 Because farmers, household buyers, verified businesses, and administrators share the same tables, every access rule had to live in PostgreSQL Row Level Security policies and database triggers. Multiple security audit rounds surfaced subtle gaps: unbounded stock holds at checkout, stock restoration hitting listing caps on cancellation, wholesale tier leaks, and shared proxy IPs tripping auth rate limits. Closing them meant adding transactional stock locks, server-side Turnstile verification with forwarded visitor IPs, 24-hour photo upload caps enforced in storage policies, and an automated database security test suite.
 
-On the forecasting side, our first full run lost to a naive "same as last month" guess on 10 of 15 commodities because tree models cannot predict above their training ceiling when prices climb. Switching both models to learn the log change from the latest real price fixed the ceiling issue and kept the evaluation honest.
+On the forecasting side, our first full run lost to a naive “same as last month” guess on 10 of 15 commodities because tree models cannot predict above their training ceiling when prices climb. Switching both models to learn the log change from the latest real price fixed the ceiling issue and kept the evaluation honest.
 
 ## What I'd do next
 

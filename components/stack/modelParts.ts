@@ -62,9 +62,15 @@ export function extractModelParts(root: THREE.Object3D): StackModelPart[] {
   return parts;
 }
 
+const SAFE_STACK_MODEL_URL = /^\/models\/[a-zA-Z0-9._-]+\.glb$/;
+
 const partsCache = new Map<string, Promise<StackModelPart[]>>();
 
 export function loadStackModelParts(url: string): Promise<StackModelPart[]> {
+  if (!SAFE_STACK_MODEL_URL.test(url) || url.includes("..")) {
+    return Promise.reject(new Error(`Invalid Stack model URL: ${url}`));
+  }
+
   const cached = partsCache.get(url);
   if (cached) {
     return cached;

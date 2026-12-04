@@ -53,6 +53,102 @@ test.describe("Hero 3D Stack, opening, and still fallback", () => {
     expect(errors).toEqual([]);
   });
 
+  test("gives the 3D Stack the opening spotlight before raising the portrait", async ({
+    page,
+  }) => {
+    const errors = trackPageErrors(page);
+    let releaseModels: () => void = () => {};
+    const modelsGate = new Promise<void>((resolve) => {
+      releaseModels = resolve;
+    });
+
+    await page.route("**/models/*.glb", async (route) => {
+      await modelsGate;
+      await route.continue();
+    });
+
+    try {
+      await page.goto("/", { waitUntil: "domcontentloaded" });
+
+      const photo = page.locator("[data-opening-photo]");
+      const heading = page.locator("[data-opening-heading]");
+      const still = page.locator("[data-opening-still]");
+
+      // Before the 3D models arrive, the portrait, poster heading, and fallback still stay hidden
+      // (no instant photo flash) while the intro copy stays readable.
+      await expect(page.locator("html")).toHaveAttribute(
+        "data-opening",
+        "active",
+      );
+      expect(
+        await photo.evaluate((el) => Number(getComputedStyle(el).opacity)),
+      ).toBe(0);
+      expect(
+        await heading.evaluate((el) => Number(getComputedStyle(el).opacity)),
+      ).toBe(0);
+      expect(
+        await still.evaluate((el) => Number(getComputedStyle(el).opacity)),
+      ).toBe(0);
+      await expect(
+        page.getByText("React and Next.js in front, NestJS and Postgres behind."),
+      ).toBeVisible();
+
+      releaseModels();
+
+      // Wait at animation-frame cadence for the live 3D canvas to reach effective opacity 1,
+      // then sample the portrait opacity atomically on the same frame so fast mobile timelines never flake.
+      const revealHandle = await page.waitForFunction(
+        () => {
+          const canvas = document.querySelector<HTMLCanvasElement>(
+            'canvas[role="img"][aria-label="The Stack: three layers, interface on top, API in the middle, data at the base."]',
+          );
+          if (!canvas) return null;
+          let opacity = 1;
+          let current: Element | null = canvas;
+          while (current) {
+            opacity *= Number(getComputedStyle(current).opacity);
+            current = current.parentElement;
+          }
+          if (opacity !== 1) return null;
+          const photoEl = document.querySelector<HTMLElement>(
+            "[data-opening-photo]",
+          );
+          return {
+            photoOpacity: photoEl
+              ? Number(getComputedStyle(photoEl).opacity)
+              : 1,
+          };
+        },
+        null,
+        { polling: "raf", timeout: 8_000 },
+      );
+
+      // Right as the live 3D Stack reveals, the portrait is still waiting so the Stack owns the spotlight.
+      const revealValue = await revealHandle.jsonValue();
+      expect(revealValue).not.toBeNull();
+      expect(revealValue!.photoOpacity).toBeLessThan(0.5);
+
+      // Once the opening finishes, the portrait and heading settle at full opacity and data-opening clears.
+      await expect
+        .poll(
+          () => photo.evaluate((el) => Number(getComputedStyle(el).opacity)),
+          { timeout: 5_000 },
+        )
+        .toBe(1);
+      await expect
+        .poll(
+          () => heading.evaluate((el) => Number(getComputedStyle(el).opacity)),
+          { timeout: 2_000 },
+        )
+        .toBe(1);
+      await expect(page.locator("html")).not.toHaveAttribute("data-opening");
+      expect(errors).toEqual([]);
+    } finally {
+      releaseModels();
+      await page.unrouteAll({ behavior: "ignoreErrors" });
+    }
+  });
+
   test("keeps h1, photo, and still image visible when the 3D chunk is aborted", async ({
     page,
   }) => {
@@ -88,8 +184,27 @@ test.describe("Hero 3D Stack, opening, and still fallback", () => {
         }),
       ).toBeVisible();
 
+      await expect(page.locator("html")).not.toHaveAttribute("data-opening");
+      await expect
+        .poll(() =>
+          page
+            .locator("[data-opening-heading]")
+            .evaluate((el) => Number(getComputedStyle(el).opacity)),
+        )
+        .toBe(1);
+      await expect
+        .poll(() =>
+          page
+            .locator("[data-opening-photo]")
+            .evaluate((el) => Number(getComputedStyle(el).opacity)),
+        )
+        .toBe(1);
+
       const still = page.locator('img[src*="stack-still"]').first();
       await expect(still).toBeVisible();
+      await expect
+        .poll(() => still.evaluate((el) => Number(getComputedStyle(el).opacity)))
+        .toBe(1);
       await expect
         .poll(() =>
           still.evaluate(
@@ -130,9 +245,27 @@ test.describe("Hero 3D Stack, opening, and still fallback", () => {
         .toBeGreaterThanOrEqual(1);
       await expect(page.locator("canvas")).toHaveCount(0);
 
+      await expect(page.locator("html")).not.toHaveAttribute("data-opening");
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      await expect
+        .poll(() =>
+          page
+            .locator("[data-opening-heading]")
+            .evaluate((el) => Number(getComputedStyle(el).opacity)),
+        )
+        .toBe(1);
+      await expect
+        .poll(() =>
+          page
+            .locator("[data-opening-photo]")
+            .evaluate((el) => Number(getComputedStyle(el).opacity)),
+        )
+        .toBe(1);
       const still = page.locator('img[src*="stack-still"]').first();
       await expect(still).toBeVisible();
+      await expect
+        .poll(() => still.evaluate((el) => Number(getComputedStyle(el).opacity)))
+        .toBe(1);
       await expect
         .poll(() =>
           still.evaluate(

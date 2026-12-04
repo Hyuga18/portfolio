@@ -4,6 +4,7 @@ import {
   Component,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
@@ -25,6 +26,8 @@ const HeroStackCanvas = dynamic(() => import("./HeroStackCanvas"), {
 export type HeroStackProps = {
   openingT?: number;
   opening?: number;
+  openingActive?: boolean;
+  onReady?: () => void;
   onUseStill?: () => void;
 };
 
@@ -135,6 +138,8 @@ let cachedWebGLSupport: boolean | null = null;
 export function HeroStack({
   openingT = OPENING.desktop,
   opening = OPENING.desktop,
+  openingActive = false,
+  onReady,
   onUseStill,
 }: HeroStackProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -154,16 +159,24 @@ export function HeroStack({
   const [mountCanvas, setMountCanvas] = useState(false);
   const [inView, setInView] = useState(true);
   const [tabVisible, setTabVisible] = useState(true);
+  const onUseStillRef = useRef(onUseStill);
+
+  useLayoutEffect(() => {
+    onUseStillRef.current = onUseStill;
+  }, [onUseStill]);
 
   useEffect(() => {
     if (reducedMotion || forcedStill) {
+      if (reducedMotion) {
+        onUseStillRef.current?.();
+      }
       return;
     }
 
     const deviceMemory = (navigator as Navigator & { deviceMemory?: number })
       .deviceMemory;
     if (deviceMemory !== undefined && deviceMemory <= 2) {
-      onUseStill?.();
+      onUseStillRef.current?.();
       return;
     }
 
@@ -178,28 +191,23 @@ export function HeroStack({
         deviceMemory,
       })
     ) {
-      onUseStill?.();
+      onUseStillRef.current?.();
       return;
     }
 
-    let rafId = 0;
-    const scheduleMount = () => {
-      rafId = requestAnimationFrame(() => setMountCanvas(true));
-    };
-
-    if (document.readyState === "complete") {
-      scheduleMount();
-    } else {
-      window.addEventListener("load", scheduleMount, { once: true });
+    if (typeof requestAnimationFrame !== "function") {
+      onUseStillRef.current?.();
+      return;
     }
 
+    const rafId = requestAnimationFrame(() => setMountCanvas(true));
+
     return () => {
-      window.removeEventListener("load", scheduleMount);
       cancelAnimationFrame(rafId);
       setMountCanvas(false);
       setCanvasReady(false);
     };
-  }, [reducedMotion, forcedStill, onUseStill]);
+  }, [reducedMotion, forcedStill]);
 
   useEffect(() => {
     const el = containerRef.current;
@@ -242,10 +250,12 @@ export function HeroStack({
 
   const handleReady = useCallback(() => {
     setCanvasReady(true);
-  }, []);
+    onReady?.();
+  }, [onReady]);
 
   const showCanvas = !reducedMotion && !forcedStill && mountCanvas;
   const showStill = !showCanvas || !canvasReady;
+  const hideStill = openingActive && !reducedMotion && !forcedStill;
   const active = showCanvas && inView && tabVisible;
   const stillSrc =
     theme === "dark" ? "/stack-still-dark.png" : "/stack-still-light.png";
@@ -259,7 +269,12 @@ export function HeroStack({
           width={1200}
           height={900}
           sizes="(min-width: 1024px) 62vw, 100vw"
-          className="h-full w-full object-contain"
+          data-opening-still=""
+          className={
+            hideStill
+              ? "h-full w-full object-contain opacity-0"
+              : "h-full w-full object-contain"
+          }
         />
       )}
 

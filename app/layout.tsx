@@ -1,5 +1,5 @@
 import { Analytics } from "@vercel/analytics/next";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Schibsted_Grotesk } from "next/font/google";
 import { PERSON, SITE_URL } from "@/lib/site";
 import { themeInitScript } from "@/lib/theme";
@@ -14,6 +14,13 @@ const schibstedGrotesk = Schibsted_Grotesk({
 
 const SITE_TITLE = `${PERSON.name} · ${PERSON.role}`;
 const SITE_DESCRIPTION = `${PERSON.role} · ${PERSON.availability}. React and Next.js in front, NestJS and Postgres behind.`;
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#dedad3" },
+    { media: "(prefers-color-scheme: dark)", color: "#0d0e0e" },
+  ],
+};
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

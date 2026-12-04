@@ -52,10 +52,7 @@ export function Experience() {
       className="py-20 sm:py-28"
     >
       <div className="page-wrap">
-        <Reveal
-          delay={0}
-          className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between"
-        >
+        <Reveal delay={0} className="space-y-3">
           <h2 id="experience-heading" className="type-display text-ink">
             Experience
           </h2>
@@ -102,7 +99,7 @@ export function Experience() {
                       width={product.screenshot.width}
                       height={product.screenshot.height}
                       sizes="(min-width: 1440px) 760px, (min-width: 1024px) 58vw, 100vw"
-                      className="h-full w-full object-cover object-top"
+                      className="h-full w-full object-cover object-top [[data-theme=dark]_&]:brightness-[0.94]"
                     />
                   </div>
                 </div>

@@ -34,6 +34,10 @@ describe("mdx-components", () => {
         <Anchor href={"/\n/evil.example/phish"}>Newline protocol relative</Anchor>
         <Anchor href={"/\r/evil.example/phish"}>CR protocol relative</Anchor>
         <Anchor href="javascript:alert(1)">Unsafe</Anchor>
+        <Anchor href={"mailto:user@example.com\nBcc:evil@example.com"}>
+          Control char mailto
+        </Anchor>
+        <Anchor href={"#section\r\ninject"}>Control char hash</Anchor>
       </div>,
     );
 
@@ -61,6 +65,8 @@ describe("mdx-components", () => {
       "Newline protocol relative",
       "CR protocol relative",
       "Unsafe",
+      "Control char mailto",
+      "Control char hash",
     ]) {
       expect(screen.queryByRole("link", { name: label })).toBeNull();
       expect(screen.getByText(label).tagName).toBe("SPAN");
@@ -85,6 +91,9 @@ describe("mdx-components", () => {
           height="750"
         />
         <Img src="" alt="Empty" />
+        <Img src="https://evil.example/pixel.png" alt="Remote" />
+        <Img src="//evil.example/pixel.png" alt="Protocol relative image" />
+        <Img src="data:image/svg+xml,<svg/>" alt="Data URI" />
       </div>,
     );
 
