@@ -43,6 +43,7 @@ vi.mock("@/content/work/brewscout.mdx", () => ({
   },
 }));
 
+import * as projectsModule from "@/content/projects";
 import CaseStudyPage, {
   generateMetadata,
   generateStaticParams,
@@ -52,10 +53,11 @@ describe("case study page (/work/[slug])", () => {
   afterEach(() => {
     cleanup();
     notFoundMock.mockClear();
+    vi.restoreAllMocks();
     vi.unstubAllEnvs();
   });
 
-  it("returns published case-study slugs in dev and a non-empty placeholder in prod when all are drafts", () => {
+  it("returns published case-study slugs in prod and dev, and falls back to a placeholder when none are published", () => {
     vi.stubEnv("NODE_ENV", "development");
     expect(generateStaticParams()).toEqual([
       { slug: "aniugnay" },
@@ -63,15 +65,20 @@ describe("case study page (/work/[slug])", () => {
     ]);
 
     vi.stubEnv("NODE_ENV", "production");
-    const prodParams = generateStaticParams();
-    expect(prodParams.length).toBeGreaterThan(0);
-    expect(prodParams).not.toContainEqual({ slug: "aniugnay" });
-    expect(prodParams).not.toContainEqual({ slug: "brewscout" });
-    expect(prodParams).not.toContainEqual({ slug: "csc-live" });
+    expect(generateStaticParams()).toEqual([
+      { slug: "aniugnay" },
+      { slug: "brewscout" },
+    ]);
+
+    vi.spyOn(projectsModule, "listProjects").mockReturnValue(
+      projectsModule.PROJECTS.filter((project) => !project.caseStudy),
+    );
+    const emptyParams = generateStaticParams();
+    expect(emptyParams).toEqual([{ slug: "__placeholder__" }]);
   });
 
-  it("generates project metadata in dev and empty metadata for hidden or invalid slugs", async () => {
-    vi.stubEnv("NODE_ENV", "development");
+  it("generates project metadata for published slugs in prod and empty metadata for hidden or invalid slugs", async () => {
+    vi.stubEnv("NODE_ENV", "production");
     const aniugnayMeta = await generateMetadata({
       params: Promise.resolve({ slug: "aniugnay" }),
     });
@@ -112,37 +119,34 @@ describe("case study page (/work/[slug])", () => {
         params: Promise.resolve({ slug: "does-not-exist" }),
       }),
     ).toEqual({});
-
-    vi.stubEnv("NODE_ENV", "production");
     expect(
-      await generateMetadata({ params: Promise.resolve({ slug: "aniugnay" }) }),
+      await generateMetadata({
+        params: Promise.resolve({ slug: "__placeholder__" }),
+      }),
     ).toEqual({});
   });
 
-  it("calls notFound for draft case studies in production, non-case-study projects, and unknown slugs", async () => {
+  it("calls notFound for non-case-study projects, placeholder, unknown, and draft-hidden slugs", async () => {
     vi.stubEnv("NODE_ENV", "production");
-    await expect(
-      CaseStudyPage({ params: Promise.resolve({ slug: "aniugnay" }) }),
-    ).rejects.toThrow("NEXT_NOT_FOUND");
-    await expect(
-      CaseStudyPage({ params: Promise.resolve({ slug: "brewscout" }) }),
-    ).rejects.toThrow("NEXT_NOT_FOUND");
     await expect(
       CaseStudyPage({ params: Promise.resolve({ slug: "__placeholder__" }) }),
     ).rejects.toThrow("NEXT_NOT_FOUND");
-
-    vi.stubEnv("NODE_ENV", "development");
     await expect(
       CaseStudyPage({ params: Promise.resolve({ slug: "csc-live" }) }),
     ).rejects.toThrow("NEXT_NOT_FOUND");
     await expect(
       CaseStudyPage({ params: Promise.resolve({ slug: "does-not-exist" }) }),
     ).rejects.toThrow("NEXT_NOT_FOUND");
-    expect(notFoundMock).toHaveBeenCalledTimes(5);
+
+    vi.spyOn(projectsModule, "getProject").mockReturnValue(undefined);
+    await expect(
+      CaseStudyPage({ params: Promise.resolve({ slug: "aniugnay" }) }),
+    ).rejects.toThrow("NEXT_NOT_FOUND");
+    expect(notFoundMock).toHaveBeenCalledTimes(4);
   });
 
-  it("renders AniUgnay with title, stack mark, screenshot, facts, MDX headings, and next project link in dev", async () => {
-    vi.stubEnv("NODE_ENV", "development");
+  it("renders AniUgnay with title, stack mark, screenshot, facts, MDX headings, and next project link in production", async () => {
+    vi.stubEnv("NODE_ENV", "production");
     const element = await CaseStudyPage({
       params: Promise.resolve({ slug: "aniugnay" }),
     });
@@ -160,7 +164,7 @@ describe("case study page (/work/[slug])", () => {
     expect(
       screen.getByText("Next.js, React, TypeScript, Supabase, Tailwind CSS"),
     ).toBeDefined();
-    expect(screen.getByText("2026 (in progress)")).toBeDefined();
+    expect(screen.getByText("2026 – present")).toBeDefined();
 
     for (const heading of [
       "The problem",
@@ -174,7 +178,7 @@ describe("case study page (/work/[slug])", () => {
     }
 
     const liveLink = screen.getByRole("link", { name: "Open the live site" });
-    expect(liveLink.getAttribute("href")).toBe("https://aniugnay.vercel.app");
+    expect(liveLink.getAttribute("href")).toBe("https://aniugnay.me");
     expect(liveLink.getAttribute("rel")).toContain("noopener");
 
     expect(screen.queryByRole("link", { name: "View source" })).toBeNull();
@@ -183,8 +187,8 @@ describe("case study page (/work/[slug])", () => {
     expect(nextLink.getAttribute("href")).toBe("/work/brewscout");
   });
 
-  it("renders Brewscout with its public GitHub link and wraps next project to AniUgnay", async () => {
-    vi.stubEnv("NODE_ENV", "development");
+  it("renders Brewscout with its public GitHub link and wraps next project to AniUgnay in production", async () => {
+    vi.stubEnv("NODE_ENV", "production");
     const element = await CaseStudyPage({
       params: Promise.resolve({ slug: "brewscout" }),
     });

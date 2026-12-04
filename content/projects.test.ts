@@ -7,7 +7,26 @@ import {
   getProject,
   listProjects,
   nextProject,
+  type Project,
 } from "@/content/projects";
+
+const SAMPLE_WITH_DRAFT: readonly Project[] = [
+  ...PROJECTS,
+  {
+    slug: "t201-draft",
+    name: "T201 Draft",
+    summary: "Internal draft case study fixture.",
+    role: "Developer",
+    team: "Team",
+    stack: ["Next.js"],
+    live: "",
+    dates: "2026",
+    layers: ["interface", "api", "data"],
+    screenshot: { src: "/experience/t201.jpg", alt: "T201 draft" },
+    draft: true,
+    caseStudy: true,
+  },
+];
 
 describe("site and project data", () => {
   afterEach(() => {
@@ -47,45 +66,70 @@ describe("site and project data", () => {
       "csc-live",
     ]);
 
-    const published = listProjects({ includeDrafts: false });
+    const published = listProjects({
+      includeDrafts: false,
+      projects: SAMPLE_WITH_DRAFT,
+    });
     expect(
       published.some((project) => project.draft && project.caseStudy),
     ).toBe(false);
-    expect(published.map((project) => project.slug)).toEqual(["csc-live"]);
+    expect(published.map((project) => project.slug)).toEqual([
+      "aniugnay",
+      "brewscout",
+      "csc-live",
+    ]);
 
-    const all = listProjects({ includeDrafts: true });
+    const all = listProjects({
+      includeDrafts: true,
+      projects: SAMPLE_WITH_DRAFT,
+    });
     expect(all.map((project) => project.slug)).toEqual([
       "aniugnay",
       "brewscout",
       "csc-live",
+      "t201-draft",
     ]);
   });
 
   it("defaults includeDrafts based on NODE_ENV", () => {
     vi.stubEnv("NODE_ENV", "production");
-    expect(listProjects().map((project) => project.slug)).toEqual(["csc-live"]);
-    expect(getProject("aniugnay")).toBeUndefined();
-
-    vi.stubEnv("NODE_ENV", "development");
     expect(listProjects().map((project) => project.slug)).toEqual([
       "aniugnay",
       "brewscout",
       "csc-live",
     ]);
-    expect(getProject("aniugnay")?.live).toBe("https://aniugnay.vercel.app");
+    expect(
+      getProject("t201-draft", { projects: SAMPLE_WITH_DRAFT }),
+    ).toBeUndefined();
+    expect(getProject("aniugnay")?.live).toBe("https://aniugnay.me");
+
+    vi.stubEnv("NODE_ENV", "development");
+    expect(
+      listProjects({ projects: SAMPLE_WITH_DRAFT }).map(
+        (project) => project.slug,
+      ),
+    ).toEqual(["aniugnay", "brewscout", "csc-live", "t201-draft"]);
+    expect(
+      getProject("t201-draft", { projects: SAMPLE_WITH_DRAFT })?.slug,
+    ).toBe("t201-draft");
   });
 
   it("looks up projects by slug with draft filtering", () => {
-    expect(getProject("aniugnay", { includeDrafts: false })).toBeUndefined();
-    expect(getProject("brewscout", { includeDrafts: false })).toBeUndefined();
+    expect(
+      getProject("t201-draft", {
+        includeDrafts: false,
+        projects: SAMPLE_WITH_DRAFT,
+      }),
+    ).toBeUndefined();
     expect(getProject("does-not-exist", { includeDrafts: true })).toBeUndefined();
 
-    const aniugnay = getProject("aniugnay", { includeDrafts: true });
-    expect(aniugnay?.live).toBe("https://aniugnay.vercel.app");
+    const aniugnay = getProject("aniugnay", { includeDrafts: false });
+    expect(aniugnay?.live).toBe("https://aniugnay.me");
+    expect(aniugnay?.dates).toBe("2026 – present");
     expect(aniugnay?.repo).toBeUndefined();
     expect(aniugnay?.screenshot.src).toBe("/work/aniugnay.jpg");
 
-    const brewscout = getProject("brewscout", { includeDrafts: true });
+    const brewscout = getProject("brewscout", { includeDrafts: false });
     expect(brewscout?.live).toBe("https://brewscout-hyuga.vercel.app");
     expect(brewscout?.repo).toBe("https://github.com/Hyuga18/Brewscout");
     expect(brewscout?.screenshot.src).toBe("/work/brewscout.jpg");
@@ -97,14 +141,34 @@ describe("site and project data", () => {
   });
 
   it("wraps nextProject across visible case studies only", () => {
-    expect(nextProject("aniugnay", { includeDrafts: true })?.slug).toBe(
+    expect(nextProject("aniugnay", { includeDrafts: false })?.slug).toBe(
       "brewscout",
     );
-    expect(nextProject("brewscout", { includeDrafts: true })?.slug).toBe(
+    expect(nextProject("brewscout", { includeDrafts: false })?.slug).toBe(
       "aniugnay",
     );
+    expect(
+      nextProject("brewscout", {
+        includeDrafts: true,
+        projects: SAMPLE_WITH_DRAFT,
+      })?.slug,
+    ).toBe("t201-draft");
+    expect(
+      nextProject("brewscout", {
+        includeDrafts: false,
+        projects: SAMPLE_WITH_DRAFT,
+      })?.slug,
+    ).toBe("aniugnay");
     expect(nextProject("csc-live", { includeDrafts: true })).toBeUndefined();
-    expect(nextProject("aniugnay", { includeDrafts: false })).toBeUndefined();
+    expect(
+      nextProject("t201-draft", {
+        includeDrafts: false,
+        projects: SAMPLE_WITH_DRAFT,
+      }),
+    ).toBeUndefined();
+    expect(
+      nextProject("aniugnay", { projects: [PROJECTS[0]] }),
+    ).toBeUndefined();
     expect(nextProject("missing", { includeDrafts: true })).toBeUndefined();
   });
 
