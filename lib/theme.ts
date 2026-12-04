@@ -3,12 +3,6 @@ export type ResolvedTheme = "light" | "dark";
 
 export const THEME_KEY = "theme";
 
-const THEME_CYCLE: Record<ThemeChoice, ThemeChoice> = {
-  system: "light",
-  light: "dark",
-  dark: "system",
-};
-
 export function isThemeChoice(value: string | null): value is ThemeChoice {
   return value === "light" || value === "dark" || value === "system";
 }
@@ -56,8 +50,18 @@ export function writeStoredTheme(
   }
 }
 
-export function nextThemeChoice(choice: ThemeChoice): ThemeChoice {
-  return THEME_CYCLE[choice];
+export function nextThemeChoice(
+  choice: ThemeChoice,
+  systemDark = false,
+): ThemeChoice {
+  if (systemDark) {
+    if (choice === "system") return "light";
+    if (choice === "light") return "dark";
+    return "system";
+  }
+  if (choice === "system") return "dark";
+  if (choice === "dark") return "light";
+  return "system";
 }
 
 export function getSystemDark(): boolean {

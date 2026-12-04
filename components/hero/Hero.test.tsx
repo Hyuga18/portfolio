@@ -8,6 +8,7 @@ describe("Hero", () => {
     window.sessionStorage.clear();
     delete document.documentElement.dataset.opening;
     delete document.documentElement.dataset.openingSkipped;
+    document.documentElement.className = "";
   });
 
   it("renders the Poster heading, portrait, intro copy, and primary actions", () => {
@@ -69,5 +70,29 @@ describe("Hero", () => {
     const stack = screen.getByRole("img", { name: "The Stack placeholder" });
     expect(stack.parentElement?.className).toContain("hero-stack-box");
     expect(stack.parentElement?.getAttribute("aria-hidden")).toBeNull();
+  });
+
+  it("keeps the poster heading visible at t = 0 while holding the portrait for the opening spotlight", () => {
+    document.documentElement.classList.add("js");
+    document.documentElement.dataset.opening = "active";
+
+    render(
+      <Hero
+        stack={
+          <div role="img" aria-label="The Stack">
+            Stack
+          </div>
+        }
+      />,
+    );
+
+    const heading = screen.getByRole("heading", { level: 1 });
+    expect(heading.style.opacity).toBe("");
+    for (const span of heading.querySelectorAll("span")) {
+      expect(span.style.transform).toBe("");
+    }
+
+    const photo = document.querySelector<HTMLElement>("[data-opening-photo]");
+    expect(photo?.style.opacity).toBe("0");
   });
 });

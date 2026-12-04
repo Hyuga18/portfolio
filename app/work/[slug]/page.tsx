@@ -1,3 +1,4 @@
+import type { MDXComponents } from "mdx/types";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -13,6 +14,7 @@ import {
   type Project,
 } from "@/content/projects";
 import { PERSON } from "@/lib/site";
+import { createMDXComponents } from "@/mdx-components";
 
 const PLACEHOLDER_SLUG = "__placeholder__";
 
@@ -21,6 +23,13 @@ const LAYER_LABELS = {
   api: "API",
   data: "Data",
 } as const;
+
+const CASE_STUDY_SECTIONS = [
+  { id: "the-problem", label: "The problem" },
+  { id: "what-i-built", label: "What I built" },
+  { id: "the-hardest-part", label: "The hardest part" },
+  { id: "what-id-do-next", label: "What I’d do next" },
+] as const;
 
 export const ensureStatic = "navigation";
 // Awaiting params outside Suspense keeps invalid/draft slugs returning HTTP 404 instead of a 200 shell.
@@ -99,8 +108,9 @@ export default async function CaseStudyPage({
 
   const { default: CaseStudyBody } = (await import(
     `@/content/work/${project.slug}.mdx`
-  )) as { default: ComponentType };
+  )) as { default: ComponentType<{ components?: MDXComponents }> };
 
+  const mdxComponents = createMDXComponents(project.slug);
   const next = nextProject(project.slug);
 
   return (
@@ -124,25 +134,29 @@ export default async function CaseStudyPage({
               Back to selected work
             </Link>
 
-            <div className="mt-8 flex flex-wrap items-center gap-4 sm:gap-5">
-              <h1 id="case-study-heading" className="type-display text-ink">
-                {project.name}
-              </h1>
-              <div className="inline-flex items-center gap-3">
-                <StackMark
-                  layers={project.layers}
-                  size={44}
-                  className="shrink-0"
-                />
-                <span className="text-base font-semibold text-muted">
-                  {project.layers.map((layer) => LAYER_LABELS[layer]).join(" · ")}
-                </span>
+            <div className="mt-8 grid gap-6 lg:grid-cols-12 lg:items-end lg:gap-12">
+              <div className="flex flex-wrap items-center gap-4 sm:gap-5 lg:col-span-7">
+                <h1 id="case-study-heading" className="type-display text-ink">
+                  {project.name}
+                </h1>
+                <div className="inline-flex items-center gap-3">
+                  <StackMark
+                    layers={project.layers}
+                    size={44}
+                    className="shrink-0"
+                  />
+                  <span className="text-base font-semibold text-muted">
+                    {project.layers
+                      .map((layer) => LAYER_LABELS[layer])
+                      .join(" · ")}
+                  </span>
+                </div>
               </div>
-            </div>
 
-            <p className="mt-5 max-w-[54ch] text-lg leading-[1.55] text-muted">
-              {project.summary}
-            </p>
+              <p className="max-w-[46ch] text-lg leading-[1.55] text-muted lg:col-span-5">
+                {project.summary}
+              </p>
+            </div>
 
             <div className="surface-band mt-10 aspect-[16/10] overflow-hidden sm:mt-12">
               <Image
@@ -152,7 +166,7 @@ export default async function CaseStudyPage({
                 height={900}
                 preload
                 sizes="(min-width: 1440px) 1328px, 100vw"
-                className="h-full w-full object-cover object-top"
+                className="h-full w-full object-cover object-top [[data-theme=dark]_&]:brightness-[0.94]"
               />
             </div>
           </div>
@@ -213,8 +227,28 @@ export default async function CaseStudyPage({
           aria-label={`${project.name} case study`}
           className="ground-band py-16 sm:py-24"
         >
-          <div className="page-wrap">
-            <CaseStudyBody />
+          <div className="page-wrap grid gap-12 lg:grid-cols-12 lg:gap-12">
+            <nav
+              aria-label="Case study sections"
+              className="hidden lg:col-span-3 lg:block"
+            >
+              <ul className="sticky top-10 space-y-1">
+                {CASE_STUDY_SECTIONS.map((section) => (
+                  <li key={section.id}>
+                    <a
+                      href={`#${project.slug}-${section.id}`}
+                      className="inline-flex min-h-11 items-center text-base font-semibold text-muted transition-colors duration-150 hover:text-accent motion-reduce:transition-none"
+                    >
+                      {section.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+
+            <div className="min-w-0 lg:col-span-9">
+              <CaseStudyBody components={mdxComponents} />
+            </div>
           </div>
         </article>
 

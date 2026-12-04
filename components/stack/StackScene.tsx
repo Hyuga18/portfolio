@@ -464,7 +464,7 @@ export function StackScene({
         <sprite
           visible={isDark}
           position={[0, 0, -1.6]}
-          scale={[6.8, 6.8, 1]}
+          scale={[5.2, 5.2, 1]}
           material={materials.glow}
         />
       )}

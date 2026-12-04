@@ -185,6 +185,19 @@ describe("case study page (/work/[slug])", () => {
 
     const nextLink = screen.getByRole("link", { name: /Brewscout/i });
     expect(nextLink.getAttribute("href")).toBe("/work/brewscout");
+
+    const sectionNav = screen.getByRole("navigation", {
+      name: "Case study sections",
+    });
+    const sectionHrefs = Array.from(sectionNav.querySelectorAll("a")).map((a) =>
+      a.getAttribute("href"),
+    );
+    expect(sectionHrefs).toEqual([
+      "#aniugnay-the-problem",
+      "#aniugnay-what-i-built",
+      "#aniugnay-the-hardest-part",
+      "#aniugnay-what-id-do-next",
+    ]);
   });
 
   it("renders Brewscout with its public GitHub link and wraps next project to AniUgnay in production", async () => {

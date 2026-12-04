@@ -13,6 +13,8 @@ The app is an installable Progressive Web App built with Next.js 16 (App Router,
 - Every café has a statically prerendered dossier at `/cafe/[slug]` with day-by-day hours, an inspection ledger, attributed photography, and direct links to Google Maps, Waze, and Apple Maps.
 - A three-step ingestion pipeline pulls raw OpenStreetMap records via Overpass, geocodes municipal boundaries, and applies hand-verified CSV dossiers for hours, pricing, tags, and photos.
 
+![Brewscout Explorer route showing a synchronized MapLibre GL map of Cavite with clustered café pins, latte price markers, and URL-backed filters](/work/brewscout-explore.jpg)
+
 ## The hardest part
 
 Keeping static builds fast and keeping unverified data honest were the two main engineering problems.
@@ -20,6 +22,8 @@ Keeping static builds fast and keeping unverified data honest were the two main 
 Early on, each statically generated café dossier called a Supabase `is_open_now` RPC during the build. Across 50 cafés, those sequential roundtrips pushed production build times to 33.2 seconds. Moving opening-hours evaluation into a pure TypeScript helper (`computeIsOpenNow`) running against the schedule already returned in the main query cut the 60-page build to 3.2 seconds while handling regular shifts, 24/7 venues, and past-midnight rollovers strictly in `Asia/Manila` time.
 
 Data honesty took a similar pass. Early templates inferred negative statements whenever an amenity tag was missing. I replaced every unverified field with an explicit “Not verified yet” state and locked caldera-view indicators strictly to Tagaytay listings so the directory never invents claims.
+
+![Ruined Project café dossier on Brewscout showing the Field Inspection Ledger with explicit Not verified yet states, Manila-time opening hours, and location map](/work/brewscout-dossier.jpg)
 
 ## What I'd do next
 

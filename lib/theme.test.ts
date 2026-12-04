@@ -56,10 +56,16 @@ describe("theme helpers", () => {
     expect(readStoredTheme({ getItem: () => "system" })).toBe("system");
   });
 
-  it("cycles system -> light -> dark -> system", () => {
-    expect(nextThemeChoice("system")).toBe("light");
-    expect(nextThemeChoice("light")).toBe("dark");
-    expect(nextThemeChoice("dark")).toBe("system");
+  it("skips the active system theme on first click and visits all three modes", () => {
+    expect(nextThemeChoice("system", false)).toBe("dark");
+    expect(nextThemeChoice("dark", false)).toBe("light");
+    expect(nextThemeChoice("light", false)).toBe("system");
+
+    expect(nextThemeChoice("system", true)).toBe("light");
+    expect(nextThemeChoice("light", true)).toBe("dark");
+    expect(nextThemeChoice("dark", true)).toBe("system");
+
+    expect(nextThemeChoice("system")).toBe("dark");
   });
 
   it("writes stored theme safely when storage throws or is null", () => {

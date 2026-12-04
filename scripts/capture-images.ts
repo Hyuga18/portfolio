@@ -9,11 +9,16 @@ const BASE_URL = (
 ).replace(/\/+$/, "");
 const ROOT = process.cwd();
 
+const WORK_VIEWPORTS: Record<string, { width: number; height: number }> = {
+  brewscout: { width: 1264, height: 790 },
+};
+
 const WORK_TARGETS = PROJECTS.filter(
   (project) => project.caseStudy && project.live.length > 0,
 ).map((project) => ({
   name: project.slug,
   url: project.live,
+  viewport: WORK_VIEWPORTS[project.slug] ?? { width: 1440, height: 900 },
   outPath: path.join(ROOT, "public", project.screenshot.src.replace(/^\/+/, "")),
 }));
 
@@ -84,7 +89,7 @@ async function main() {
     if (captureWork) {
       for (const target of WORK_TARGETS) {
         const workContext = await browser.newContext({
-          viewport: { width: 1440, height: 900 },
+          viewport: target.viewport,
           colorScheme: "light",
         });
         const workPage = await workContext.newPage();

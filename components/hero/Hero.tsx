@@ -5,7 +5,7 @@ import Image from "next/image";
 import { HeroStack } from "@/components/hero/HeroStack";
 import { HERO_Z, STACK_PLACEMENT } from "@/components/hero/placement";
 import { useOpening } from "@/components/hero/useOpening";
-import { photoProgress, typeProgress } from "@/components/stack/motion";
+import { photoProgress } from "@/components/stack/motion";
 import { PERSON } from "@/lib/site";
 
 type HeroProps = {
@@ -27,18 +27,8 @@ export function Hero({ stack }: HeroProps) {
   const { playing, t, total, start, skip } = useOpening({
     waitForReady: stack === undefined,
   });
-  const tp = playing ? typeProgress(t, total) : 1;
   const pp = playing ? photoProgress(t, total) : 1;
 
-  const headingStyle: CSSProperties | undefined = playing
-    ? { opacity: tp }
-    : undefined;
-  const firstWordStyle: CSSProperties | undefined = playing
-    ? { transform: `translate3d(${(1 - tp) * -32}px, 0, 0)` }
-    : undefined;
-  const lastWordStyle: CSSProperties | undefined = playing
-    ? { transform: `translate3d(${(1 - tp) * 32}px, 0, 0)` }
-    : undefined;
   const photoStyle: CSSProperties | undefined = playing
     ? { opacity: pp, transform: `translate3d(0, ${(1 - pp) * 28}px, 0)` }
     : undefined;
@@ -64,27 +54,16 @@ export function Hero({ stack }: HeroProps) {
       <div className="page-wrap h-full">
         <div className="relative flex flex-col pb-16 pt-2 lg:h-full lg:pb-0 lg:pt-4">
           <div className="hero-stage relative flex flex-col lg:h-full">
-            <h1
-              id="hero-heading"
-              data-opening-heading=""
-              className="type-poster text-ink"
-              style={headingStyle}
-            >
+            <h1 id="hero-heading" className="type-poster text-ink">
+              <span className={`relative ${HERO_Z.type} block`}>Meinard</span>{" "}
               <span
-                className={`relative ${HERO_Z.type} block`}
-                style={firstWordStyle}
-              >
-                Meinard
-              </span>{" "}
-              <span
-                className={`absolute right-0 bottom-0 ${HERO_Z.type} block lg:bottom-12`}
-                style={lastWordStyle}
+                className={`absolute right-0 bottom-0 ${HERO_Z.type} block lg:bottom-10`}
               >
                 Ga
               </span>
             </h1>
 
-            <div className="hero-media-stage relative mt-1 flex items-end justify-center sm:mt-2 lg:static lg:mt-0 lg:block">
+            <div className="hero-media-stage relative mt-1 flex items-end justify-end sm:mt-2 lg:static lg:mt-0 lg:block">
               <div
                 aria-hidden={stackContent ? undefined : true}
                 className={`hero-stack-box pointer-events-none absolute ${HERO_Z.stack}`}
@@ -94,7 +73,7 @@ export function Hero({ stack }: HeroProps) {
               </div>
 
               <div
-                className={`relative ${HERO_Z.photo} aspect-[662/1111] h-full max-w-full lg:pointer-events-none lg:absolute lg:bottom-0 lg:left-[57%] lg:h-[92%] lg:-translate-x-1/2`}
+                className={`relative ${HERO_Z.photo} aspect-[662/1111] h-[92%] max-w-[54%] lg:pointer-events-none lg:absolute lg:bottom-0 lg:left-[70.5%] lg:h-[70%] lg:max-w-none lg:-translate-x-1/2 xl:left-[71%] xl:h-[76%]`}
               >
                 <div
                   data-opening-photo=""
@@ -120,7 +99,7 @@ export function Hero({ stack }: HeroProps) {
           </div>
 
           <div
-            className={`relative ${HERO_Z.foreground} mt-4 max-w-md sm:mt-6 lg:absolute lg:bottom-12 lg:left-0 lg:mt-0 lg:max-w-[21rem] xl:max-w-[27rem]`}
+            className={`relative ${HERO_Z.foreground} mt-4 max-w-md sm:mt-6 lg:absolute lg:bottom-10 lg:left-0 lg:mt-0 lg:max-w-[20rem] xl:max-w-[24rem]`}
           >
             <p className="text-lg font-semibold leading-[1.5] text-ink">
               {PERSON.role} · {PERSON.availability}
