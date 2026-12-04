@@ -73,35 +73,79 @@ test.describe("Hero 3D Stack, opening, and still fallback", () => {
       await route.fulfill({ response, body });
     });
 
-    await page.goto("/");
+    try {
+      await page.goto("/");
 
-    await expect.poll(() => abortedChunks, { timeout: 5_000 }).toBeGreaterThanOrEqual(1);
-    await expect(page.locator("canvas")).toHaveCount(0);
+      await expect
+        .poll(() => abortedChunks, { timeout: 5_000 })
+        .toBeGreaterThanOrEqual(1);
+      await expect(page.locator("canvas")).toHaveCount(0);
 
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    await expect(
-      page.getByRole("img", {
-        name: "Meinard Ga in a dark suit, looking to the side",
-      }),
-    ).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      await expect(
+        page.getByRole("img", {
+          name: "Meinard Ga in a dark suit, looking to the side",
+        }),
+      ).toBeVisible();
 
-    const still = page.locator('img[src*="stack-still"]').first();
-    await expect(still).toBeVisible();
-    await expect
-      .poll(() =>
-        still.evaluate(
-          (el) =>
-            (el as HTMLImageElement).complete &&
-            (el as HTMLImageElement).naturalWidth > 0,
-        ),
-      )
-      .toBe(true);
+      const still = page.locator('img[src*="stack-still"]').first();
+      await expect(still).toBeVisible();
+      await expect
+        .poll(() =>
+          still.evaluate(
+            (el) =>
+              (el as HTMLImageElement).complete &&
+              (el as HTMLImageElement).naturalWidth > 0,
+          ),
+        )
+        .toBe(true);
 
-    // Confirm the initial page bundle hydrated and stayed interactive after aborting the 3D chunk.
-    await page.getByRole("button", { name: "Theme: System" }).click();
-    await expect(
-      page.getByRole("button", { name: "Theme: Light" }),
-    ).toBeVisible();
+      // Confirm the initial page bundle hydrated and stayed interactive after aborting the 3D chunk.
+      await page.getByRole("button", { name: "Theme: System" }).click();
+      await expect(
+        page.getByRole("button", { name: "Theme: Light" }),
+      ).toBeVisible();
+    } finally {
+      await page.unrouteAll({ behavior: "ignoreErrors" });
+    }
+  });
+
+  test("falls back to the still image cleanly when a Stack GLB fails to load", async ({
+    page,
+  }) => {
+    const pageErrors: string[] = [];
+    page.on("pageerror", (error) => pageErrors.push(error.message));
+
+    let abortedModels = 0;
+    await page.route("**/models/*.glb", async (route) => {
+      abortedModels += 1;
+      await route.abort();
+    });
+
+    try {
+      await page.goto("/");
+
+      await expect
+        .poll(() => abortedModels, { timeout: 5_000 })
+        .toBeGreaterThanOrEqual(1);
+      await expect(page.locator("canvas")).toHaveCount(0);
+
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      const still = page.locator('img[src*="stack-still"]').first();
+      await expect(still).toBeVisible();
+      await expect
+        .poll(() =>
+          still.evaluate(
+            (el) =>
+              (el as HTMLImageElement).complete &&
+              (el as HTMLImageElement).naturalWidth > 0,
+          ),
+        )
+        .toBe(true);
+      expect(pageErrors).toEqual([]);
+    } finally {
+      await page.unrouteAll({ behavior: "ignoreErrors" });
+    }
   });
 
   test("skips opening on key press within 300ms and does not replay on reload", async ({

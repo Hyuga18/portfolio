@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Canvas } from "@react-three/fiber";
 import type { ResolvedTheme } from "@/lib/theme";
@@ -14,21 +14,9 @@ export function StackStillClient() {
   const theme: ResolvedTheme =
     searchParams.get("theme") === "dark" ? "dark" : "light";
   const [ready, setReady] = useState(false);
-  const readyRafRef = useRef<{ first: number | null; second: number | null }>({
-    first: null,
-    second: null,
-  });
 
-  useEffect(() => {
-    const rafs = readyRafRef.current;
-    return () => {
-      if (rafs.first !== null) {
-        cancelAnimationFrame(rafs.first);
-      }
-      if (rafs.second !== null) {
-        cancelAnimationFrame(rafs.second);
-      }
-    };
+  const handleReady = useCallback(() => {
+    setReady(true);
   }, []);
 
   useEffect(() => {
@@ -62,22 +50,6 @@ export function StackStillClient() {
         camera={{ position: [0, 0.15, 6.8], fov: 36 }}
         gl={{ antialias: true, alpha: true, preserveDrawingBuffer: true }}
         dpr={[1, 2]}
-        onCreated={() => {
-          const rafs = readyRafRef.current;
-          if (rafs.first !== null) {
-            cancelAnimationFrame(rafs.first);
-          }
-          if (rafs.second !== null) {
-            cancelAnimationFrame(rafs.second);
-          }
-          rafs.first = requestAnimationFrame(() => {
-            rafs.first = null;
-            rafs.second = requestAnimationFrame(() => {
-              rafs.second = null;
-              setReady(true);
-            });
-          });
-        }}
       >
         <StackScene
           theme={theme}
@@ -85,6 +57,7 @@ export function StackStillClient() {
           opening={OPENING.desktop}
           pointer={STATIC_POINTER}
           reducedMotion={true}
+          onReady={handleReady}
         />
       </Canvas>
     </div>
