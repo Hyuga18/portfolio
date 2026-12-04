@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import type { ResolvedTheme } from "@/lib/theme";
 import { createFpsProbe, type FpsProbe } from "@/components/stack/capability";
@@ -74,6 +74,12 @@ export default function HeroStackCanvas({
 }: HeroStackCanvasProps) {
   const pointer = useMemo(() => ({ x: 0, y: 0 }), []);
   const createdCleanupRef = useRef<(() => void) | null>(null);
+  const [modelsReady, setModelsReady] = useState(false);
+
+  const handleSceneReady = useCallback(() => {
+    setModelsReady(true);
+    onReady?.();
+  }, [onReady]);
 
   useEffect(() => {
     if (!active || reducedMotion) {
@@ -123,15 +129,13 @@ export default function HeroStackCanvas({
         };
         canvas.addEventListener("webglcontextlost", handleContextLost);
 
-        const readyRafId = requestAnimationFrame(() => onReady?.());
         createdCleanupRef.current = () => {
-          cancelAnimationFrame(readyRafId);
           canvas.removeEventListener("webglcontextlost", handleContextLost);
         };
       }}
     >
       <FpsMonitor
-        active={active}
+        active={active && modelsReady}
         reducedMotion={reducedMotion}
         onSlow={onSlowFps}
       />
@@ -141,6 +145,8 @@ export default function HeroStackCanvas({
         opening={opening}
         pointer={pointer}
         reducedMotion={reducedMotion}
+        onReady={handleSceneReady}
+        onError={onSlowFps}
       />
     </Canvas>
   );
