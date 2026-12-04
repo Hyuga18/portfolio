@@ -59,17 +59,31 @@ test.describe("case study routes (/work/[slug])", () => {
       ).toBeVisible();
     }
 
-    const heroImage = page.locator("main img").first();
-    await expect(heroImage).toBeVisible();
-    await expect
-      .poll(() =>
-        heroImage.evaluate(
-          (el) =>
-            (el as HTMLImageElement).complete &&
-            (el as HTMLImageElement).naturalWidth > 0,
-        ),
-      )
-      .toBe(true);
+    const aniImages = page.getByRole("main").locator("img");
+    await expect(aniImages).toHaveCount(3);
+    for (let i = 0; i < 3; i += 1) {
+      const img = aniImages.nth(i);
+      await img.scrollIntoViewIfNeeded();
+      await expect(img).toBeVisible();
+      await expect
+        .poll(() =>
+          img.evaluate(
+            (el) =>
+              (el as HTMLImageElement).complete &&
+              (el as HTMLImageElement).naturalWidth > 0,
+          ),
+        )
+        .toBe(true);
+    }
+
+    for (const id of [
+      "aniugnay-the-problem",
+      "aniugnay-what-i-built",
+      "aniugnay-the-hardest-part",
+      "aniugnay-what-id-do-next",
+    ]) {
+      await expect(page.locator(`h2#${id}`)).toHaveCount(1);
+    }
 
     const bodyText = await page.evaluate(() => document.body.innerText);
     expect(bodyText).not.toMatch(/(?:\+63|0)[\s.-]*9\d{2}/);
@@ -129,6 +143,32 @@ test.describe("case study routes (/work/[slug])", () => {
       await expect(
         page.getByRole("heading", { level: 2, name: heading }),
       ).toBeVisible();
+    }
+
+    const brewImages = page.getByRole("main").locator("img");
+    await expect(brewImages).toHaveCount(3);
+    for (let i = 0; i < 3; i += 1) {
+      const img = brewImages.nth(i);
+      await img.scrollIntoViewIfNeeded();
+      await expect(img).toBeVisible();
+      await expect
+        .poll(() =>
+          img.evaluate(
+            (el) =>
+              (el as HTMLImageElement).complete &&
+              (el as HTMLImageElement).naturalWidth > 0,
+          ),
+        )
+        .toBe(true);
+    }
+
+    for (const id of [
+      "brewscout-the-problem",
+      "brewscout-what-i-built",
+      "brewscout-the-hardest-part",
+      "brewscout-what-id-do-next",
+    ]) {
+      await expect(page.locator(`h2#${id}`)).toHaveCount(1);
     }
 
     const brewscoutText = await page.evaluate(() => document.body.innerText);

@@ -1,14 +1,14 @@
 export const STACK_PLACEMENT = {
   desktop: {
-    left: "57%",
-    top: "-6%",
-    width: "62vw",
+    left: "46%",
+    top: "53%",
+    width: "min(34vw, 56svh)",
     aspectRatio: "4 / 3",
   },
   mobile: {
-    left: "50%",
-    top: "0%",
-    width: "120vw",
+    left: "31%",
+    top: "52%",
+    width: "58vw",
     aspectRatio: "1 / 1",
   },
 } as const;

@@ -5,7 +5,6 @@ import {
   damp,
   layerDrop,
   photoProgress,
-  typeProgress,
 } from "./motion";
 
 describe("Stack motion maths", () => {
@@ -31,7 +30,7 @@ describe("Stack motion maths", () => {
     expect(layerDrop(1.14, 0, 2)).toBe(1);
   });
 
-  it("clamps layerDrop, photoProgress, and typeProgress safely outside [0, total]", () => {
+  it("clamps layerDrop and photoProgress safely outside [0, total]", () => {
     expect(layerDrop(-1, 2, 2)).toBe(0);
     expect(layerDrop(5, 0, 2)).toBe(1);
     expect(layerDrop(0, 2, 0)).toBe(1);
@@ -43,13 +42,6 @@ describe("Stack motion maths", () => {
     expect(photoProgress(2, 2)).toBe(1);
     expect(photoProgress(4, 2)).toBe(1);
     expect(photoProgress(0, 0)).toBe(1);
-
-    expect(typeProgress(0.89, 2)).toBe(0);
-    expect(typeProgress(0.9, 2)).toBe(0);
-    expect(typeProgress(1.3, 2)).toBeGreaterThan(0);
-    expect(typeProgress(1.3, 2)).toBeLessThan(1);
-    expect(typeProgress(2, 2)).toBe(1);
-    expect(typeProgress(0, 0)).toBe(1);
   });
 
   it("applies framerate-independent exponential damping", () => {

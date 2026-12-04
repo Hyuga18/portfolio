@@ -79,6 +79,32 @@ describe("ThemeToggle", () => {
     expect(window.localStorage.getItem("theme")).toBeNull();
   });
 
+  it("skips Light on first click under a light system scheme (System -> Dark -> Light -> System)", async () => {
+    const media = createMatchMediaMock(false);
+    vi.stubGlobal("matchMedia", media.mock);
+
+    const user = userEvent.setup();
+    render(<ThemeToggle />);
+
+    const button = screen.getByRole("button", { name: "Theme: System" });
+    expect(document.documentElement.dataset.theme).toBe("light");
+
+    await user.click(button);
+    expect(screen.getByRole("button", { name: "Theme: Dark" })).toBeDefined();
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(window.localStorage.getItem("theme")).toBe("dark");
+
+    await user.click(button);
+    expect(screen.getByRole("button", { name: "Theme: Light" })).toBeDefined();
+    expect(document.documentElement.dataset.theme).toBe("light");
+    expect(window.localStorage.getItem("theme")).toBe("light");
+
+    await user.click(button);
+    expect(screen.getByRole("button", { name: "Theme: System" })).toBeDefined();
+    expect(document.documentElement.dataset.theme).toBe("light");
+    expect(window.localStorage.getItem("theme")).toBeNull();
+  });
+
   it("follows mid-visit system changes only when set to System", async () => {
     const media = createMatchMediaMock(false);
     vi.stubGlobal("matchMedia", media.mock);
