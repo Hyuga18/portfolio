@@ -85,10 +85,10 @@ describe("Reveal", () => {
     expect(el.hasAttribute("data-revealed")).toBe(false);
 
     expect(observers).toHaveLength(1);
-    expect(observers[0].options?.threshold).toBe(0.15);
-    expect(observers[0].observe).toHaveBeenCalledWith(el);
+    expect(observers[0]?.options?.threshold).toBe(0.15);
+    expect(observers[0]?.observe).toHaveBeenCalledWith(el);
 
-    observers[0].callback(
+    observers[0]!.callback(
       [
         {
           isIntersecting: true,
@@ -100,7 +100,7 @@ describe("Reveal", () => {
     );
 
     expect(el.hasAttribute("data-revealed")).toBe(true);
-    expect(observers[0].disconnect).toHaveBeenCalledTimes(1);
+    expect(observers[0]?.disconnect).toHaveBeenCalledTimes(1);
   });
 
   it("reveals immediately without observing when element is already visible or above viewport", () => {
@@ -157,6 +157,6 @@ describe("Reveal", () => {
 
     expect(observers).toHaveLength(1);
     unmount();
-    expect(observers[0].disconnect).toHaveBeenCalledTimes(1);
+    expect(observers[0]?.disconnect).toHaveBeenCalledTimes(1);
   });
 });

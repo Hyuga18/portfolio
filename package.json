@@ -1,6 +1,6 @@
 {
   "name": "portfolio",
-  "version": "0.13.1",
+  "version": "0.14.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -10,6 +10,7 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "typecheck": "tsc --noEmit",
+    "check": "pnpm typecheck && pnpm lint && pnpm test",
     "images": "tsx scripts/capture-images.ts",
     "blender:build": "\"${BLENDER_BIN:-/Applications/Blender.app/Contents/MacOS/Blender}\" --background --factory-startup --python scripts/blender/build_stack.py --"
   },

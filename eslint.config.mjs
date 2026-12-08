@@ -14,6 +14,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     "playwright-report/**",
     "test-results/**",
+    // Local tooling runtime, not part of the site.
+    ".github/modernize/**",
   ]),
 ]);
 

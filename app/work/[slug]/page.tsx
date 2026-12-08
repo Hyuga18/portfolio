@@ -9,9 +9,10 @@ import { StackMark } from "@/components/StackMark";
 import { Footer } from "@/components/sections/Footer";
 import {
   getProject,
+  isCaseStudy,
   listProjects,
   nextProject,
-  type Project,
+  type CaseStudyProject,
 } from "@/content/projects";
 import { PERSON } from "@/lib/site";
 import { createMDXComponents } from "@/mdx-components";
@@ -35,9 +36,9 @@ export const ensureStatic = "navigation";
 // Awaiting params outside Suspense keeps invalid/draft slugs returning HTTP 404 instead of a 200 shell.
 export const instant = false;
 
-function getCaseStudy(slug: string): Project | undefined {
+function getCaseStudy(slug: string): CaseStudyProject | undefined {
   const project = getProject(slug);
-  return project?.caseStudy ? project : undefined;
+  return project && isCaseStudy(project) ? project : undefined;
 }
 
 export function generateStaticParams(): { slug: string }[] {
