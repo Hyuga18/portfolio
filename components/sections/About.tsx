@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { Reveal } from "@/components/Reveal";
+import { PERSON } from "@/lib/site";
 
 const SKILL_GROUPS = [
   {
@@ -35,7 +36,7 @@ export function About() {
     <section
       id="about"
       aria-labelledby="about-heading"
-      className="surface-band py-20 sm:py-28"
+      className="pt-20 sm:pt-28 lg:pt-36"
     >
       <div className="page-wrap">
         <Reveal delay={0}>
@@ -44,39 +45,42 @@ export function About() {
           </h2>
         </Reveal>
 
-        <div className="mt-14 grid gap-12 lg:mt-20 lg:grid-cols-12 lg:gap-16">
-          <div className="space-y-8 lg:col-span-5">
-            <Reveal delay={2}>
-              <div className="ground-band relative aspect-[4/5] w-full max-w-sm overflow-hidden">
+        <div className="mt-10 grid gap-12 lg:mt-14 lg:grid-cols-12 lg:gap-16">
+          <Reveal delay={1} className="space-y-7 lg:col-span-5">
+            <div className="flex items-center gap-4">
+              <div className="relative aspect-square w-[5.5rem] shrink-0 overflow-hidden bg-surface">
                 <Image
                   src="/me-portrait.jpg"
-                  alt="Portrait of Meinard Ga"
-                  fill
-                  sizes="(min-width: 448px) 24rem, calc(100vw - 2.5rem)"
-                  className="object-cover object-top"
+                  alt=""
+                  width={800}
+                  height={1000}
+                  sizes="300px"
+                  className="absolute top-[-52%] left-[-114%] h-auto w-[340%] max-w-none grayscale"
                 />
               </div>
-            </Reveal>
-
-            <Reveal delay={1}>
-              <p className="max-w-prose text-lg leading-[1.55] text-ink">
-                I like building products from the database schema up to the last
-                interaction detail. Most of my week goes into shipping
-                full-stack web apps with React, Next.js, TanStack Start, NestJS,
-                and PostgreSQL, with a focus on accessible interfaces, quiet
-                motion, automated tests, and security checks. Outside my
-                internship at Tito Solutions, I build local tools for Cavite and
-                experiment with Three.js.
+              <p className="text-base font-semibold leading-[1.35] text-ink">
+                {PERSON.name}
+                <span className="block text-muted">{PERSON.role}</span>
               </p>
-            </Reveal>
-          </div>
+            </div>
 
-          <Reveal delay={1} className="space-y-10 lg:col-span-7">
-            <dl className="space-y-6">
+            <p className="max-w-prose text-lg leading-[1.55] text-ink">
+              I like building products from the database schema up to the last
+              interaction detail. Most of my week goes into shipping full-stack
+              web apps with React, Next.js, TanStack Start, NestJS, and
+              PostgreSQL, with a focus on accessible interfaces, quiet motion,
+              automated tests, and security checks. Outside my internship at
+              Tito Solutions, I build local tools for Cavite and experiment
+              with Three.js.
+            </p>
+          </Reveal>
+
+          <Reveal delay={2} className="lg:col-span-7">
+            <dl className="border-b border-ink/15">
               {SKILL_GROUPS.map((group) => (
                 <div
                   key={group.label}
-                  className="grid gap-1 sm:grid-cols-12 sm:gap-6"
+                  className="grid gap-1 border-t border-ink/15 py-4 sm:grid-cols-12 sm:gap-6"
                 >
                   <dt className="text-base font-semibold text-muted sm:col-span-4">
                     {group.label}
@@ -88,7 +92,7 @@ export function About() {
               ))}
             </dl>
 
-            <p className="text-base leading-[1.55] text-muted">
+            <p className="mt-5 text-base leading-[1.55] text-muted">
               {CERTIFICATIONS}
             </p>
           </Reveal>

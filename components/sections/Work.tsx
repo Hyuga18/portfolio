@@ -17,7 +17,7 @@ export function Work() {
     <section
       id="work"
       aria-labelledby="work-heading"
-      className="surface-band py-20 sm:py-28"
+      className="pt-20 sm:pt-28 lg:pt-36"
     >
       <div className="page-wrap">
         <Reveal delay={0}>
@@ -28,11 +28,13 @@ export function Work() {
 
         {featured.length > 0 && (
           <div className="mt-12 space-y-16 sm:mt-16 sm:space-y-24">
-            {featured.map((project) => {
+            {featured.map((project, index) => {
+              // Panels alternate sides on desktop: image left, then image right.
+              const flip = index % 2 === 1;
               const headingId = `project-${project.slug}`;
               const hasCaseStudy = Boolean(getProject(project.slug));
               const screenshotFrame = (
-                <div className="ground-band aspect-[16/10] overflow-hidden">
+                <div className="aspect-[16/10] overflow-hidden bg-surface outline-1 -outline-offset-1 outline-ink/15">
                   <div data-reveal-scale="" className="h-full w-full">
                     <Image
                       src={project.screenshot.src}
@@ -51,11 +53,17 @@ export function Work() {
                   key={project.slug}
                   className="grid gap-8 lg:grid-cols-12 lg:items-center lg:gap-12"
                 >
-                  <Reveal delay={2} className="lg:col-span-7">
+                  <Reveal
+                    delay={2}
+                    className={
+                      flip ? "lg:col-span-7 lg:col-start-6 lg:row-start-1" : "lg:col-span-7"
+                    }
+                  >
                     {hasCaseStudy ? (
                       <Link
                         href={`/work/${project.slug}`}
                         aria-label={`Read the ${project.name} case study`}
+                        tabIndex={-1}
                         className="group block"
                       >
                         {screenshotFrame}
@@ -65,10 +73,16 @@ export function Work() {
                     )}
                   </Reveal>
 
-                  <Reveal delay={1} className="space-y-5 lg:col-span-5">
-                    <h3 id={headingId} className="type-display text-ink">
-                      {project.name}
-                    </h3>
+                  <Reveal
+                    delay={1}
+                    className={`space-y-5 lg:col-span-5 ${flip ? "lg:col-start-1 lg:row-start-1" : ""}`}
+                  >
+                    <div className="space-y-2">
+                      <h3 id={headingId} className="type-display text-ink">
+                        {project.name}
+                      </h3>
+                      <p className="text-base text-muted">{project.dates}</p>
+                    </div>
 
                     <p className="max-w-prose text-lg leading-[1.5] text-ink">
                       {project.summary}
@@ -111,17 +125,19 @@ export function Work() {
         )}
 
         {other.length > 0 && (
-          <div
-            className={
-              featured.length > 0 ? "mt-16 space-y-8 sm:mt-20" : "mt-12 space-y-8"
-            }
-          >
-            {other.map((project) => {
-              const headingId = `project-${project.slug}`;
+          <Reveal delay={1}>
+            <ul
+              aria-label="More projects"
+              className={`border-b border-ink/15 ${featured.length > 0 ? "mt-16 sm:mt-24" : "mt-12"}`}
+            >
+              {other.map((project) => {
+                const headingId = `project-${project.slug}`;
 
-              return (
-                <Reveal key={project.slug} delay={1}>
-                  <article className="ground-band grid gap-4 p-6 sm:p-8 lg:grid-cols-12 lg:items-baseline lg:gap-8">
+                return (
+                  <li
+                    key={project.slug}
+                    className="grid gap-3 border-t border-ink/15 py-7 sm:py-8 lg:grid-cols-12 lg:items-baseline lg:gap-8"
+                  >
                     <div className="lg:col-span-4">
                       <h3 id={headingId} className="type-subhead text-ink">
                         {project.name}
@@ -131,13 +147,12 @@ export function Work() {
                       </p>
                     </div>
 
-                    <div className="space-y-3 lg:col-span-8">
+                    <div className="space-y-2 lg:col-span-8">
                       <p className="max-w-prose text-lg leading-[1.5] text-ink">
                         {project.summary}
                       </p>
-                      <p className="text-base text-muted">
-                        {project.role} · {project.team} ·{" "}
-                        {project.stack.join(", ")}
+                      <p className="max-w-prose text-base text-muted">
+                        {project.role} · {project.team} · {project.stack.join(", ")}
                       </p>
                       {project.repo && (
                         <div className="pt-1">
@@ -153,11 +168,11 @@ export function Work() {
                         </div>
                       )}
                     </div>
-                  </article>
-                </Reveal>
-              );
-            })}
-          </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </Reveal>
         )}
       </div>
     </section>

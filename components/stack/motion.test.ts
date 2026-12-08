@@ -35,10 +35,11 @@ describe("Stack motion maths", () => {
     expect(layerDrop(5, 0, 2)).toBe(1);
     expect(layerDrop(0, 2, 0)).toBe(1);
 
-    expect(photoProgress(1.0, 2)).toBe(0);
-    expect(photoProgress(1.16, 2)).toBe(0);
-    expect(photoProgress(1.5, 2)).toBeGreaterThan(0);
-    expect(photoProgress(1.5, 2)).toBeLessThan(1);
+    expect(photoProgress(-1, 2)).toBe(0);
+    expect(photoProgress(0, 2)).toBe(0);
+    expect(photoProgress(0.3, 2)).toBeGreaterThan(0);
+    expect(photoProgress(0.3, 2)).toBeLessThan(1);
+    expect(photoProgress(0.6, 2)).toBe(1);
     expect(photoProgress(2, 2)).toBe(1);
     expect(photoProgress(4, 2)).toBe(1);
     expect(photoProgress(0, 0)).toBe(1);

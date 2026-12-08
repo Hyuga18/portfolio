@@ -11,7 +11,7 @@ export type StackLayerIndex = 0 | 1 | 2;
 
 const LAYER_STAGGER_FRACTION = 0.11;
 const LAYER_DURATION_FRACTION = 0.35;
-const PHOTO_START_FRACTION = 0.58;
+const PHOTO_DURATION_FRACTION = 0.3;
 
 function clamp01(value: number): number {
   if (value <= 0) return 0;
@@ -46,8 +46,7 @@ export function photoProgress(t: number, total: number): number {
   if (total <= 0) {
     return t >= 0 ? 1 : 0;
   }
-  const start = total * PHOTO_START_FRACTION;
-  return segmentProgress(t, start, total - start);
+  return segmentProgress(t, 0, total * PHOTO_DURATION_FRACTION);
 }
 
 export function damp(

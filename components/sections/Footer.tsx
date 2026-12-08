@@ -1,17 +1,13 @@
-import { Reveal } from "@/components/Reveal";
 import { PERSON } from "@/lib/site";
 
 export function Footer() {
   return (
-    <footer className="py-12 sm:py-16">
-      <div className="page-wrap">
-        <Reveal delay={0}>
-          <p className="type-poster text-ink">{PERSON.name}</p>
-        </Reveal>
-        <Reveal delay={1}>
-          <p className="mt-6 text-base text-muted">© 2026 {PERSON.name}</p>
-        </Reveal>
-      </div>
+    <footer className="page-wrap flex flex-wrap items-center justify-between gap-x-8 gap-y-2 py-6 text-base text-muted">
+      <p>© 2026 {PERSON.name}</p>
+      {/* "#top" scrolls to the top of the document natively when no element has that id. */}
+      <a href="#top" className="link-action">
+        Back to top
+      </a>
     </footer>
   );
 }

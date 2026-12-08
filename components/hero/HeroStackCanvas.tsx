@@ -121,9 +121,6 @@ export default function HeroStackCanvas({
       camera={{ position: [0, 0.15, 6.8], fov: 36 }}
       gl={{ antialias: true, alpha: true, powerPreference: "default" }}
       onCreated={({ gl }) => {
-        // Frosted glass (roughness 0.28) blurs the transmission pass anyway, so 1/4 res cuts GPU/CPU fill cost 16x.
-        gl.transmissionResolutionScale = 0.25;
-
         const canvas = gl.domElement;
         canvas.setAttribute("role", "img");
         canvas.setAttribute("aria-label", ariaLabel);
