@@ -2,7 +2,7 @@ import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import { chromium } from "@playwright/test";
 import { OPENING_KEY } from "../components/stack/capability";
-import { PROJECTS } from "../content/projects";
+import { PROJECTS, isCaseStudy } from "../content/projects";
 
 const BASE_URL = (
   process.env.CAPTURE_BASE_URL ?? "http://localhost:3100"
@@ -13,14 +13,25 @@ const WORK_VIEWPORTS: Record<string, { width: number; height: number }> = {
   brewscout: { width: 1264, height: 790 },
 };
 
-const WORK_TARGETS = PROJECTS.filter(
-  (project) => project.caseStudy && project.live.length > 0,
-).map((project) => ({
-  name: project.slug,
-  url: project.live,
-  viewport: WORK_VIEWPORTS[project.slug] ?? { width: 1440, height: 900 },
-  outPath: path.join(ROOT, "public", project.screenshot.src.replace(/^\/+/, "")),
-}));
+const WORK_TARGETS = PROJECTS.filter(isCaseStudy).flatMap((project) =>
+  project.live
+    ? [
+        {
+          name: project.slug,
+          url: project.live,
+          viewport: WORK_VIEWPORTS[project.slug] ?? {
+            width: 1440,
+            height: 900,
+          },
+          outPath: path.join(
+            ROOT,
+            "public",
+            project.screenshot.src.replace(/^\/+/, ""),
+          ),
+        },
+      ]
+    : [],
+);
 
 async function main() {
   const args = new Set(process.argv.slice(2));

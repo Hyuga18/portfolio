@@ -5,6 +5,7 @@ import { PERSON, SITE_URL, resolveSiteUrl } from "@/lib/site";
 import {
   PROJECTS,
   getProject,
+  isCaseStudy,
   listProjects,
   nextProject,
   type Project,
@@ -19,7 +20,6 @@ const SAMPLE_WITH_DRAFT: readonly Project[] = [
     role: "Developer",
     team: "Team",
     stack: ["Next.js"],
-    live: "",
     dates: "2026",
     layers: ["interface", "api", "data"],
     screenshot: {
@@ -40,9 +40,9 @@ describe("site and project data", () => {
 
   it("resolves SITE_URL with fallback, trailing-slash stripping, and validation", () => {
     expect(resolveSiteUrl(undefined)).toBe(
-      "https://portfolio-hyuga18.vercel.app",
+      "https://meinardga.dev",
     );
-    expect(resolveSiteUrl("   ")).toBe("https://portfolio-hyuga18.vercel.app");
+    expect(resolveSiteUrl("   ")).toBe("https://meinardga.dev");
     expect(resolveSiteUrl("https://meinard.dev///")).toBe(
       "https://meinard.dev",
     );
@@ -70,6 +70,8 @@ describe("site and project data", () => {
       "brewscout",
       "csc-live",
       "ai-detector-paper",
+      "moonsever",
+      "vaultboard",
     ]);
 
     const published = listProjects({
@@ -84,6 +86,8 @@ describe("site and project data", () => {
       "brewscout",
       "csc-live",
       "ai-detector-paper",
+      "moonsever",
+      "vaultboard",
     ]);
 
     const all = listProjects({
@@ -95,6 +99,8 @@ describe("site and project data", () => {
       "brewscout",
       "csc-live",
       "ai-detector-paper",
+      "moonsever",
+      "vaultboard",
       "t201-draft",
     ]);
   });
@@ -106,6 +112,8 @@ describe("site and project data", () => {
       "brewscout",
       "csc-live",
       "ai-detector-paper",
+      "moonsever",
+      "vaultboard",
     ]);
     expect(
       getProject("t201-draft", { projects: SAMPLE_WITH_DRAFT }),
@@ -122,6 +130,8 @@ describe("site and project data", () => {
       "brewscout",
       "csc-live",
       "ai-detector-paper",
+      "moonsever",
+      "vaultboard",
       "t201-draft",
     ]);
     expect(
@@ -139,6 +149,7 @@ describe("site and project data", () => {
     expect(getProject("does-not-exist", { includeDrafts: true })).toBeUndefined();
 
     const aniugnay = getProject("aniugnay", { includeDrafts: false });
+    if (!aniugnay || !isCaseStudy(aniugnay)) throw new Error("aniugnay must be a case study");
     expect(aniugnay?.live).toBe("https://aniugnay.me");
     expect(aniugnay?.dates).toBe("2026 – present");
     expect(aniugnay?.repo).toBeUndefined();
@@ -147,6 +158,7 @@ describe("site and project data", () => {
     expect(aniugnay?.screenshot.height).toBe(900);
 
     const brewscout = getProject("brewscout", { includeDrafts: false });
+    if (!brewscout || !isCaseStudy(brewscout)) throw new Error("brewscout must be a case study");
     expect(brewscout?.live).toBe("https://brewscout-hyuga.vercel.app");
     expect(brewscout?.repo).toBe("https://github.com/Hyuga18/Brewscout");
     expect(brewscout?.screenshot.src).toBe("/work/brewscout.jpg");
@@ -155,12 +167,14 @@ describe("site and project data", () => {
 
     const cscLive = getProject("csc-live", { includeDrafts: false });
     expect(cscLive?.caseStudy).toBe(false);
-    expect(cscLive?.live).toBe("");
-    expect(cscLive?.screenshot.src).toBe("/work/csc-live.jpg");
+    expect(cscLive?.live).toBeUndefined();
+    for (const project of PROJECTS.filter((item) => !item.caseStudy)) {
+      expect("screenshot" in project).toBe(false);
+    }
 
     const aiDetector = getProject("ai-detector-paper", { includeDrafts: false });
     expect(aiDetector?.caseStudy).toBe(false);
-    expect(aiDetector?.live).toBe("");
+    expect(aiDetector?.live).toBeUndefined();
     expect(aiDetector?.repo).toBe("https://github.com/Hyuga18/ai-detector-paper");
   });
 
@@ -194,7 +208,7 @@ describe("site and project data", () => {
       }),
     ).toBeUndefined();
     expect(
-      nextProject("aniugnay", { projects: [PROJECTS[0]] }),
+      nextProject("aniugnay", { projects: [PROJECTS[0]!] }),
     ).toBeUndefined();
     expect(nextProject("missing", { includeDrafts: true })).toBeUndefined();
   });
@@ -214,12 +228,14 @@ describe("site and project data", () => {
         expect(project.repo).toMatch(/^https:\/\/[^\s]+$/);
         expect(new URL(project.repo).protocol).toBe("https:");
       }
-      expect(project.screenshot.src).toMatch(/^\/work\/[a-z0-9-]+\.(?:jpg|png|webp)$/);
+      if (isCaseStudy(project)) {
+        expect(project.screenshot.src).toMatch(/^\/work\/[a-z0-9-]+\.(?:jpg|png|webp)$/);
+      }
     }
   });
 
   it("has committed screenshot files in public/ for every case-study project", () => {
-    for (const project of PROJECTS.filter((item) => item.caseStudy)) {
+    for (const project of PROJECTS.filter(isCaseStudy)) {
       const filePath = path.join(
         process.cwd(),
         "public",
@@ -246,7 +262,7 @@ describe("site and project data", () => {
   });
 
   it("has committed MDX files with the four required headings and no phone number for every case study", () => {
-    for (const project of PROJECTS.filter((item) => item.caseStudy)) {
+    for (const project of PROJECTS.filter(isCaseStudy)) {
       const mdxPath = path.join(
         process.cwd(),
         "content/work",

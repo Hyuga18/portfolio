@@ -1,25 +1,37 @@
 export type StackLayer = "interface" | "api" | "data";
 
-export type Project = {
+type ProjectBase = {
   slug: string;
   name: string;
   summary: string;
   role: string;
   team: string;
   stack: string[];
-  live: string;
+  live?: string;
   repo?: string;
   dates: string;
   layers: StackLayer[];
+  draft: boolean;
+};
+
+export type CaseStudyProject = ProjectBase & {
+  caseStudy: true;
   screenshot: {
     src: string;
     alt: string;
     width: number;
     height: number;
   };
-  draft: boolean;
-  caseStudy: boolean;
 };
+
+// Compact "other work" card: text only, no screenshot.
+export type CompactProject = ProjectBase & { caseStudy: false };
+
+export type Project = CaseStudyProject | CompactProject;
+
+export function isCaseStudy(project: Project): project is CaseStudyProject {
+  return project.caseStudy;
+}
 
 export type ProjectQueryOptions = {
   includeDrafts?: boolean;
@@ -82,15 +94,8 @@ export const PROJECTS: readonly Project[] = [
     role: "Head Technical Director",
     team: "Central Student Council",
     stack: ["Supabase", "PostgreSQL RLS"],
-    live: "",
     dates: "2025–2026",
     layers: ["interface", "data"],
-    screenshot: {
-      src: "/work/csc-live.jpg",
-      alt: "CSC L.I.V.E. sports scoreboard system for AUP",
-      width: 1440,
-      height: 900,
-    },
     draft: false,
     caseStudy: false,
   },
@@ -98,20 +103,41 @@ export const PROJECTS: readonly Project[] = [
     slug: "ai-detector-paper",
     name: "AI Detector Paper",
     summary:
-      "Empirical study benchmarking AI-text detectors on RAID under clean and paraphrase attacks, starting with GPT-2 perplexity/burstiness and zero-shot Qwen2.5 Binoculars baselines.",
+      "Open AI-text detector built to keep false accusations rare, using calibrated thresholds, two-model agreement, and an Inconclusive verdict. In a pre-registered test it wrongly flagged 2 of 1,857 unseen human documents (academic papers, L2 student essays, general web text), staying under a 1% false-positive limit in every genre.",
     role: "Researcher and developer",
     team: "Solo project",
     stack: ["Python", "PyTorch", "Transformers", "scikit-learn"],
-    live: "",
     repo: "https://github.com/Hyuga18/ai-detector-paper",
     dates: "2026 – present",
     layers: ["data"],
-    screenshot: {
-      src: "/work/ai-detector-paper.jpg",
-      alt: "AI Detector Paper benchmark experiments",
-      width: 1440,
-      height: 900,
-    },
+    draft: false,
+    caseStudy: false,
+  },
+  {
+    slug: "moonsever",
+    name: "Moonsever: Last Light",
+    summary:
+      "Original 3D action roguelite in development for desktop. Playable so far: blade-and-elemental-magic combat against the Blights, an open night region with shrines, a hub village, and a first boss.",
+    role: "Game designer and developer",
+    team: "Solo project",
+    stack: ["Godot 4", "GDScript", "Jolt Physics", "Blender (bpy)", "GUT"],
+    repo: "https://github.com/Hyuga18/moonsever",
+    dates: "2026 – present",
+    layers: ["interface"],
+    draft: false,
+    caseStudy: false,
+  },
+  {
+    slug: "vaultboard",
+    name: "VaultBoard",
+    summary:
+      "Obsidian plugin that turns a plain Markdown note into a Kanban board. Lines you don't touch are saved unchanged, so the board stays a readable note. Includes card modals, tags, checklists, keyboard control, and a guard against overwriting outside edits.",
+    role: "Developer",
+    team: "Solo project",
+    stack: ["TypeScript", "Obsidian API", "esbuild", "Vitest"],
+    repo: "https://github.com/Hyuga18/vaultboard",
+    dates: "2026 – present",
+    layers: ["interface", "data"],
     draft: false,
     caseStudy: false,
   },
