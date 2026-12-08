@@ -1,11 +1,16 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Reveal } from "@/components/Reveal";
-import { PROJECTS, getProject, listProjects } from "@/content/projects";
+import {
+  PROJECTS,
+  getProject,
+  isCaseStudy,
+  listProjects,
+} from "@/content/projects";
 
 export function Work() {
   // Featured panels stay visible in production with live screenshots; getProject() gates draft case-study links in production.
-  const featured = PROJECTS.filter((project) => project.caseStudy);
+  const featured = PROJECTS.filter(isCaseStudy);
   const other = listProjects().filter((project) => !project.caseStudy);
 
   return (

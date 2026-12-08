@@ -360,8 +360,8 @@ test.describe("Hero 3D Stack, opening, and still fallback", () => {
         const sr = stack.getBoundingClientRect();
         const pr = photo.getBoundingClientRect();
         return {
-          meinard: rangeRect(spans[0]),
-          ga: rangeRect(spans[1]),
+          meinard: rangeRect(spans[0]!),
+          ga: rangeRect(spans[1]!),
           stack: {
             left: sr.left,
             right: sr.right,

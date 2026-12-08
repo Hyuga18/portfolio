@@ -99,10 +99,10 @@ describe("mdx-components", () => {
 
     const images = screen.getAllByRole("img");
     expect(images).toHaveLength(2);
-    expect(images[0].getAttribute("width")).toBe("1440");
-    expect(images[0].getAttribute("height")).toBe("900");
-    expect(images[1].getAttribute("width")).toBe("1200");
-    expect(images[1].getAttribute("height")).toBe("750");
+    expect(images[0]?.getAttribute("width")).toBe("1440");
+    expect(images[0]?.getAttribute("height")).toBe("900");
+    expect(images[1]?.getAttribute("width")).toBe("1200");
+    expect(images[1]?.getAttribute("height")).toBe("750");
   });
 
   it("generates stable anchor ids on h2 headings, expands image paragraphs, and styles fenced code blocks", () => {

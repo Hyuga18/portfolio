@@ -1,4 +1,4 @@
-const DEFAULT_SITE_URL = "https://portfolio-hyuga18.vercel.app";
+const DEFAULT_SITE_URL = "https://meinardga.dev";
 
 export function resolveSiteUrl(raw?: string): string {
   const trimmed = raw?.trim();

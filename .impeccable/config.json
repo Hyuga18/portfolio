@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "broken-image",
+        "value": "*",
+        "files": [
+          "mdx-components.test.tsx"
+        ],
+        "createdAt": "2026-12-08T04:23:42.316Z",
+        "reason": "assistant: test fixture deliberately passes src=\"\" to verify the MDX Img guard drops unsafe/empty sources"
+      }
+    ]
+  }
+}

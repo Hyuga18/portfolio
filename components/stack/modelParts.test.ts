@@ -230,21 +230,21 @@ describe("Stack GLB model helpers", () => {
       const bodyMesh = json.meshes?.find((m) => m.name === bodyName);
       expect(bodyMesh).toBeDefined();
       const posAccessor =
-        json.accessors?.[bodyMesh!.primitives[0].attributes.POSITION];
+        json.accessors?.[bodyMesh!.primitives[0]!.attributes.POSITION!];
       expect(posAccessor?.min).toBeDefined();
       expect(posAccessor?.max).toBeDefined();
-      const width = posAccessor!.max![0] - posAccessor!.min![0];
-      const height = posAccessor!.max![1] - posAccessor!.min![1];
-      const depth = posAccessor!.max![2] - posAccessor!.min![2];
+      const width = posAccessor!.max![0]! - posAccessor!.min![0]!;
+      const height = posAccessor!.max![1]! - posAccessor!.min![1]!;
+      const depth = posAccessor!.max![2]! - posAccessor!.min![2]!;
       expect(width).toBeCloseTo(expectedWidth, 1);
       expect(depth).toBeCloseTo(expectedDepth, 1);
       expect(height).toBeCloseTo(expectedHeight, 1);
 
       for (const mesh of json.meshes ?? []) {
-        const normIdx = mesh.primitives[0].attributes.NORMAL;
+        const normIdx = mesh.primitives[0]!.attributes.NORMAL;
         expect(normIdx).toBeDefined();
-        const normAcc = json.accessors![normIdx];
-        const bv = json.bufferViews![normAcc.bufferView];
+        const normAcc = json.accessors![normIdx!]!;
+        const bv = json.bufferViews![normAcc.bufferView]!;
         const stride = bv.byteStride ?? 12;
         const base = (bv.byteOffset ?? 0) + (normAcc.byteOffset ?? 0);
         for (let i = 0; i < normAcc.count; i += 1) {
