@@ -12,7 +12,7 @@ import { Environment, Lightformer } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import type { ResolvedTheme } from "@/lib/theme";
-import { LAYER_REST_Y, createGlowTexture } from "./geometry";
+import { LAYER_REST_Y } from "./geometry";
 import {
   STACK_MODEL_URLS,
   loadStackModelParts,
@@ -87,36 +87,27 @@ function getLayerY(
   return LAYER_REST_Y[layer] + (1 - progress) * LAYER_DROP_HEIGHT;
 }
 
+// Soft, neutral studio light: enough to model the matte forms, no coloured spill.
 const StackEnvironment = memo(function StackEnvironment({
   theme,
-  accent,
 }: {
   theme: ResolvedTheme;
-  accent: string;
 }) {
   const isDark = theme === "dark";
   return (
     <Environment key={theme} resolution={64} frames={1}>
       <Lightformer
         form="rect"
-        intensity={isDark ? 0.65 : 2.6}
-        color={isDark ? "#9ec8d1" : "#ffffff"}
+        intensity={isDark ? 0.9 : 1.4}
+        color="#fbf6ee"
         position={[0, 6, 3]}
         rotation={[Math.PI / 2.6, 0, 0]}
         scale={[10, 6, 1]}
       />
       <Lightformer
         form="rect"
-        intensity={isDark ? 1.15 : 1.5}
-        color={accent}
-        position={[6, 1, -2]}
-        rotation={[0, -Math.PI / 2, 0]}
-        scale={[6, 6, 1]}
-      />
-      <Lightformer
-        form="rect"
-        intensity={isDark ? 0.25 : 0.9}
-        color={isDark ? "#1a2426" : "#ebe6dd"}
+        intensity={isDark ? 0.3 : 0.5}
+        color="#e9e3d9"
         position={[-6, -2, 4]}
         rotation={[0, Math.PI / 3, 0]}
         scale={[8, 6, 1]}
@@ -245,134 +236,90 @@ export function StackScene({
     };
   }, []);
 
-  const glowTexture = useMemo(() => createGlowTexture(128), []);
-  useEffect(() => () => glowTexture?.dispose(), [glowTexture]);
-
+  // Matte, in the palette: unglazed ceramic in light mode, graphite in dark mode.
+  // No transmission, clearcoat or emissive, so nothing glows and the pass stays cheap.
   const materials = useMemo(() => {
-    const lightGlass = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color("#dce9eb"),
-      transmission: 0.42,
-      thickness: 0.55,
-      ior: 1.46,
-      roughness: 0.24,
-      metalness: 0.04,
-      clearcoat: 0.85,
-      clearcoatRoughness: 0.18,
-      attenuationColor: new THREE.Color(FALLBACK_PALETTE.light.accent),
-      attenuationDistance: 4.5,
+    const lightBody = new THREE.MeshStandardMaterial({
+      color: new THREE.Color("#e9e5de"),
+      roughness: 0.9,
+      metalness: 0,
       polygonOffset: true,
       polygonOffsetFactor: 1,
       polygonOffsetUnits: 1,
     });
 
-    const lightInset = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color("#b4c9cd"),
-      roughness: 0.36,
-      metalness: 0.12,
-      clearcoat: 0.45,
-      clearcoatRoughness: 0.28,
+    const lightInset = new THREE.MeshStandardMaterial({
+      color: new THREE.Color("#c4bdb2"),
+      roughness: 0.95,
+      metalness: 0,
     });
 
     const lightAccent = new THREE.MeshStandardMaterial({
       color: new THREE.Color(FALLBACK_PALETTE.light.accent),
-      roughness: 0.32,
-      metalness: 0.38,
-      emissive: new THREE.Color(FALLBACK_PALETTE.light.accent),
-      emissiveIntensity: 0.08,
+      roughness: 0.8,
+      metalness: 0,
     });
 
     const darkBody = new THREE.MeshStandardMaterial({
-      color: new THREE.Color("#181b1c"),
-      roughness: 0.36,
-      metalness: 0.34,
-      emissive: new THREE.Color(FALLBACK_PALETTE.dark.accent),
-      emissiveIntensity: 0.05,
+      color: new THREE.Color("#4a4d4f"),
+      roughness: 0.88,
+      metalness: 0,
       polygonOffset: true,
       polygonOffsetFactor: 1,
       polygonOffsetUnits: 1,
     });
 
     const darkInset = new THREE.MeshStandardMaterial({
-      color: new THREE.Color("#0e1112"),
-      roughness: 0.48,
-      metalness: 0.48,
-      emissive: new THREE.Color(FALLBACK_PALETTE.dark.accent),
-      emissiveIntensity: 0.02,
+      color: new THREE.Color("#2c2f30"),
+      roughness: 0.95,
+      metalness: 0,
     });
 
     const darkAccent = new THREE.MeshStandardMaterial({
       color: new THREE.Color(FALLBACK_PALETTE.dark.accent),
-      roughness: 0.25,
-      metalness: 0.1,
-      emissive: new THREE.Color(FALLBACK_PALETTE.dark.accent),
-      emissiveIntensity: 1.25,
-      toneMapped: false,
-    });
-
-    const darkModelEdges = new THREE.LineBasicMaterial({
-      color: new THREE.Color(FALLBACK_PALETTE.dark.accent),
-      transparent: true,
-      opacity: 0.38,
-      toneMapped: false,
+      roughness: 0.85,
+      metalness: 0,
     });
 
     const lightModelEdges = new THREE.LineBasicMaterial({
-      color: new THREE.Color(FALLBACK_PALETTE.light.accent),
+      color: new THREE.Color("#0a0a0a"),
       transparent: true,
-      opacity: 0.14,
+      opacity: 0.12,
     });
 
-    const glow = new THREE.SpriteMaterial({
-      map: glowTexture,
-      color: new THREE.Color(FALLBACK_PALETTE.dark.accent),
+    const darkModelEdges = new THREE.LineBasicMaterial({
+      color: new THREE.Color("#e7e3dc"),
       transparent: true,
-      opacity: 0.48,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-      toneMapped: false,
+      opacity: 0.1,
     });
 
     return {
-      lightGlass,
+      lightBody,
       lightInset,
       lightAccent,
       darkBody,
       darkInset,
       darkAccent,
-      darkModelEdges,
       lightModelEdges,
-      glow,
+      darkModelEdges,
     };
-  }, [glowTexture]);
+  }, []);
 
   useEffect(() => {
     return () => {
-      materials.lightGlass.dispose();
-      materials.lightInset.dispose();
-      materials.lightAccent.dispose();
-      materials.darkBody.dispose();
-      materials.darkInset.dispose();
-      materials.darkAccent.dispose();
-      materials.darkModelEdges.dispose();
-      materials.lightModelEdges.dispose();
-      materials.glow.dispose();
+      for (const material of Object.values(materials)) {
+        material.dispose();
+      }
     };
   }, [materials]);
 
   useLayoutEffect(() => {
     const accent = new THREE.Color(palette.accent);
     if (isDark) {
-      materials.darkBody.emissive.copy(accent);
-      materials.darkInset.emissive.copy(accent);
-      materials.darkAccent.color.copy(accent);
-      materials.darkAccent.emissive.copy(accent);
-      materials.darkModelEdges.color.copy(accent);
-      materials.glow.color.copy(accent);
+      // Knock the bright dark-mode teal back toward the graphite body so it reads as paint, not light.
+      materials.darkAccent.color.copy(accent).lerp(materials.darkBody.color, 0.45);
     } else {
-      materials.lightGlass.attenuationColor.copy(accent);
       materials.lightAccent.color.copy(accent);
-      materials.lightAccent.emissive.copy(accent);
-      materials.lightModelEdges.color.copy(accent);
     }
   }, [isDark, materials, palette.accent]);
 
@@ -432,7 +379,7 @@ export function StackScene({
             accent: materials.darkAccent,
           }
         : {
-            body: materials.lightGlass,
+            body: materials.lightBody,
             inset: materials.lightInset,
             accent: materials.lightAccent,
           },
@@ -441,33 +388,19 @@ export function StackScene({
 
   return (
     <>
-      <StackEnvironment theme={theme} accent={palette.accent} />
+      <StackEnvironment theme={theme} />
 
-      <ambientLight intensity={isDark ? 0.18 : 0.48} />
+      <ambientLight intensity={isDark ? 0.45 : 0.55} />
       <directionalLight
         position={[4.5, 7, 5]}
-        intensity={isDark ? 0.9 : 2.25}
-        color={isDark ? "#cbe7ed" : "#fffcf6"}
+        intensity={isDark ? 1.6 : 1.9}
+        color="#fff7ec"
       />
       <directionalLight
         position={[-5, 2, -4]}
-        intensity={isDark ? 0.85 : 0.95}
-        color={palette.accent}
+        intensity={isDark ? 0.35 : 0.45}
+        color={isDark ? "#a8a39b" : palette.bg}
       />
-      <directionalLight
-        position={[0, -4, 3]}
-        intensity={isDark ? 0.15 : 0.35}
-        color={isDark ? palette.accent : palette.bg}
-      />
-
-      {glowTexture && (
-        <sprite
-          visible={isDark}
-          position={[0, 0, -1.6]}
-          scale={[5.2, 5.2, 1]}
-          material={materials.glow}
-        />
-      )}
 
       <group ref={rootRef}>
         {models && (

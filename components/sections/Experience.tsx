@@ -1,9 +1,7 @@
 import Image from "next/image";
 import { Reveal } from "@/components/Reveal";
 
-const METRICS = [
-  { value: "290+", label: "merged pull requests" },
-  { value: "100+", label: "employees using the products" },
+const TICKETO_FACTS = [
   { value: "4s → 0", label: "backlog freeze removed" },
   { value: "~50×", label: "fewer database calls on CSV import" },
 ] as const;
@@ -44,12 +42,33 @@ const PRODUCTS = [
   },
 ] as const;
 
+type Product = (typeof PRODUCTS)[number];
+
+function Screenshot({ product, sizes }: { product: Product; sizes: string }) {
+  return (
+    <div className="aspect-[16/10] overflow-hidden bg-surface outline-1 -outline-offset-1 outline-ink/15">
+      <div data-reveal-scale="" className="h-full w-full">
+        <Image
+          src={product.screenshot.src}
+          alt={product.screenshot.alt}
+          width={product.screenshot.width}
+          height={product.screenshot.height}
+          sizes={sizes}
+          className="h-full w-full object-cover object-top [[data-theme=dark]_&]:brightness-[0.94]"
+        />
+      </div>
+    </div>
+  );
+}
+
 export function Experience() {
+  const [ticketo, ...others] = PRODUCTS;
+
   return (
     <section
       id="experience"
       aria-labelledby="experience-heading"
-      className="py-20 sm:py-28"
+      className="pt-20 sm:pt-28 lg:pt-36"
     >
       <div className="page-wrap">
         <Reveal delay={0} className="space-y-3">
@@ -61,47 +80,71 @@ export function Experience() {
           </p>
         </Reveal>
 
-        <Reveal delay={1} className="mt-12 lg:mt-16">
-          <dl className="grid grid-cols-2 gap-x-6 gap-y-10 sm:gap-x-8 lg:grid-cols-4">
-            {METRICS.map((metric) => (
-              <div key={metric.label} className="flex flex-col-reverse gap-2">
-                <dt className="text-base text-muted">{metric.label}</dt>
-                <dd className="type-display tabular-nums text-ink">
-                  {metric.value}
-                </dd>
-              </div>
-            ))}
-          </dl>
+        <Reveal delay={1} className="mt-10 lg:mt-14">
+          <p className="type-subhead max-w-[46rem] font-semibold text-ink">
+            <b className="font-extrabold text-accent">
+              290+ merged pull requests
+            </b>{" "}
+            across three internal products used by{" "}
+            <b className="font-extrabold text-accent">100+ employees</b>, from
+            the database up to the last interaction.
+          </p>
         </Reveal>
 
-        <div className="mt-14 grid grid-cols-1 gap-12 lg:mt-16 lg:grid-cols-3 lg:gap-8">
-          {PRODUCTS.map((product, index) => (
-            <Reveal
-              key={product.name}
-              delay={index === 0 ? 0 : index === 1 ? 1 : 2}
-              className="flex flex-col"
-            >
-              <article className="flex flex-1 flex-col">
-                <div className="surface-band aspect-[16/10] overflow-hidden">
-                  <div data-reveal-scale="" className="h-full w-full">
-                    <Image
-                      src={product.screenshot.src}
-                      alt={product.screenshot.alt}
-                      width={product.screenshot.width}
-                      height={product.screenshot.height}
-                      sizes="(min-width: 1440px) 420px, (min-width: 1024px) 30vw, 100vw"
-                      className="h-full w-full object-cover object-top [[data-theme=dark]_&]:brightness-[0.94]"
-                    />
-                  </div>
-                </div>
+        <article
+          aria-labelledby="experience-ticketo"
+          className="mt-12 grid gap-8 lg:mt-16 lg:grid-cols-12 lg:items-start lg:gap-12"
+        >
+          <Reveal delay={2} className="lg:col-span-8">
+            <Screenshot
+              product={ticketo}
+              sizes="(min-width: 1440px) 880px, (min-width: 1024px) 64vw, 100vw"
+            />
+          </Reveal>
 
-                <h3 className="type-subhead mt-6 text-ink">{product.name}</h3>
-                <p className="mt-2 text-base font-semibold text-muted">
-                  {product.stack}
-                </p>
-                <p className="mt-3 max-w-prose text-base leading-[1.55] text-ink">
-                  {product.body}
-                </p>
+          <Reveal delay={1} className="space-y-4 lg:col-span-4">
+            <h3 id="experience-ticketo" className="type-display text-ink">
+              {ticketo.name}
+            </h3>
+            <p className="text-base font-semibold text-muted">{ticketo.stack}</p>
+            <p className="max-w-prose text-base leading-[1.55] text-ink">
+              {ticketo.body}
+            </p>
+            <dl className="border-t border-ink/15">
+              {TICKETO_FACTS.map((fact) => (
+                <div
+                  key={fact.label}
+                  className="grid grid-cols-[6.5rem_1fr] items-baseline gap-4 border-b border-ink/15 py-3"
+                >
+                  <dt className="type-subhead whitespace-nowrap tabular-nums text-ink">
+                    {fact.value}
+                  </dt>
+                  <dd className="text-base leading-[1.4] text-muted">
+                    {fact.label}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </Reveal>
+        </article>
+
+        <div className="mt-14 grid gap-12 md:grid-cols-2 lg:mt-20 lg:gap-12">
+          {others.map((product, index) => (
+            <Reveal key={product.name} delay={index === 0 ? 0 : 1}>
+              <article className="space-y-5">
+                <Screenshot
+                  product={product}
+                  sizes="(min-width: 1440px) 640px, (min-width: 768px) 46vw, 100vw"
+                />
+                <div className="space-y-2.5">
+                  <h3 className="type-subhead text-ink">{product.name}</h3>
+                  <p className="text-base font-semibold text-muted">
+                    {product.stack}
+                  </p>
+                  <p className="max-w-prose text-base leading-[1.55] text-ink">
+                    {product.body}
+                  </p>
+                </div>
               </article>
             </Reveal>
           ))}

@@ -7,8 +7,21 @@
   --muted: #4d4943;
   --accent: #1a5968;
   --accent-ink: #ffffff;
-  --poster-size: clamp(3.25rem, 10.5vw, 10rem);
+  /* One poster size per width; at md+ it also has to fit "the next one." (5.9em) in the Contact band. */
+  --poster-size: min(21vw, 9rem);
   color-scheme: light;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --poster-size: 15vw;
+  }
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --poster-size: min(14.5vw, 14rem);
+  }
 }
 
 [data-theme="dark"] {
@@ -216,6 +229,12 @@
     transform: translateY(24px);
   }
 
+  /* Keyboard focus must never land on a card that has not faded in yet. */
+  html.js [data-reveal]:not([data-revealed]):focus-within {
+    opacity: 1;
+    transform: none;
+  }
+
   html.js [data-reveal][data-revealed] {
     opacity: 1;
     transform: none;
@@ -267,50 +286,138 @@
     }
   }
 
-  .hero-stage {
-    padding-bottom: calc(var(--poster-size) * 0.86 + 0.5rem);
+  .btn-line {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid var(--ink);
+    border-radius: 0;
+    padding-inline: 1.25rem;
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1;
+    color: var(--ink);
+    transition:
+      background-color 150ms ease-out,
+      color 150ms ease-out,
+      scale 100ms ease-out;
   }
 
-  .hero-media-stage {
-    --hero-stage-h: clamp(16rem, 40svh, 32rem);
-    height: var(--hero-stage-h);
+  .btn-line:hover {
+    background-color: var(--ink);
+    color: var(--bg);
+  }
+
+  .btn-line:active {
+    scale: 0.97;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .btn-line {
+      transition: none;
+    }
+
+    .btn-line:active {
+      scale: 1;
+    }
+  }
+
+  /* Hero plate (Option B): masthead left, portrait right, Stack behind the shoulders.
+     Below lg the portrait sits in a band between "Meinard" and "Ga". */
+  .hero-plate {
+    --hero-pt: 0.5rem;
+    --hero-fh: min(100vw, 26rem);
+    --hero-pw: calc(var(--hero-fh) * 0.596);
+    display: flex;
+    flex-direction: column;
+    padding-top: var(--hero-pt);
   }
 
   @media (min-width: 640px) {
-    .hero-media-stage {
-      --hero-stage-h: clamp(16rem, 52svh, 32rem);
+    .hero-plate {
+      --hero-fh: min(70vw, 34rem);
     }
+  }
+
+  .hero-ga {
+    display: block;
+    margin-top: calc(var(--hero-fh) - var(--poster-size) * 1.16);
+  }
+
+  .hero-figure {
+    top: calc(var(--hero-pt) + var(--poster-size) * 0.56);
+    right: 0;
+    width: var(--hero-pw);
+    height: var(--hero-fh);
+  }
+
+  .hero-copy {
+    margin-top: 1.5rem;
+  }
+
+  .hero-credits {
+    margin-top: 2rem;
   }
 
   .hero-stack-box {
-    left: var(--stack-mobile-left);
+    left: 50%;
     top: var(--stack-mobile-top);
-    width: min(var(--stack-mobile-width), var(--hero-stage-h));
-    aspect-ratio: var(--stack-mobile-aspect);
-    transform: translate(-50%, -50%);
+    width: var(--stack-mobile-width);
+    aspect-ratio: var(--stack-aspect);
+    translate: -50% var(--stack-lift);
   }
 
   @media (min-width: 1024px) {
-    .hero-stage {
-      padding-bottom: 0;
+    .hero-plate {
+      --hero-pt: 1rem;
+      /* Portrait height tracks the text column so the credits rule sits right under the buttons. */
+      --hero-pw: min(calc(10vw + 13rem), 23rem);
+      min-height: calc(var(--hero-pw) / 0.596);
     }
 
-    .hero-media-stage {
-      height: 0;
+    .hero-ga {
+      float: left;
+      margin-top: 0;
+      margin-right: 2rem;
+    }
+
+    .hero-lede {
+      padding-bottom: 3rem;
+    }
+
+    .hero-figure {
+      top: auto;
+      bottom: 0;
+      right: 1vw;
+      height: calc(var(--hero-pw) / 0.596);
+    }
+
+    .hero-copy {
+      display: flow-root;
+      margin-top: 0;
+      padding-top: calc(var(--poster-size) * 0.1);
+      max-width: min(
+        25rem,
+        calc(100% - var(--hero-pw) - var(--poster-size) * 1.28 - 3.5rem)
+      );
+    }
+
+    .hero-credits {
+      margin-top: auto;
+      max-width: calc(100% - var(--hero-pw) - 3rem);
     }
 
     .hero-stack-box {
-      left: var(--stack-desktop-left);
       top: var(--stack-desktop-top);
       width: var(--stack-desktop-width);
-      max-width: 34rem;
-      aspect-ratio: var(--stack-desktop-aspect);
     }
   }
 
+  /* Dark mode only: a faint warm edge light on the suit, not a coloured halo. */
   .hero-rim-light {
     opacity: 0;
-    background-color: var(--accent);
+    background-color: #e9cfa6;
     mix-blend-mode: screen;
     -webkit-mask-image: url("/me-rim.png");
     mask-image: url("/me-rim.png");
@@ -324,12 +431,12 @@
   }
 
   [data-theme="dark"] .hero-rim-light {
-    opacity: 0.55;
+    opacity: 0.22;
   }
 
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) .hero-rim-light {
-      opacity: 0.55;
+      opacity: 0.22;
     }
   }
 
@@ -349,10 +456,10 @@
 }
 
 @utility type-display {
-  font-size: clamp(1.75rem, 4.5vw, 4.25rem);
+  font-size: clamp(2.25rem, 5.4vw, 5rem);
   font-weight: 800;
   line-height: 0.94;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.04em;
 }
 
 @utility type-subhead {

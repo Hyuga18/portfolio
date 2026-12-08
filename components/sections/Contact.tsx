@@ -7,24 +7,31 @@ export function Contact() {
     <section
       id="contact"
       aria-labelledby="contact-heading"
-      className="surface-band py-20 sm:py-28"
+      className="surface-band mt-20 py-14 sm:mt-28 sm:py-20 lg:mt-36 lg:py-24"
     >
       <div className="page-wrap">
-        <Reveal delay={0} className="space-y-3">
-          <h2 id="contact-heading" className="type-display text-ink">
-            Contact
+        <Reveal delay={0} className="space-y-5">
+          {/* Poster size from md up; the shared --poster-size is sized so this fits in two lines. */}
+          <h2
+            id="contact-heading"
+            className="type-display md:type-poster text-ink"
+          >
+            Let’s build the next one.
           </h2>
-          <p className="text-lg font-semibold text-muted">
+          <p className="type-subhead font-semibold text-ink">
             {PERSON.role} · {PERSON.availability}
           </p>
         </Reveal>
 
-        <Reveal delay={1} className="mt-10 sm:mt-14">
+        <Reveal
+          delay={1}
+          className="mt-10 border-t border-ink/15 pt-8 sm:mt-14"
+        >
           <CopyEmail email={PERSON.email} />
         </Reveal>
 
-        <Reveal delay={2} className="mt-12">
-          <ul className="flex flex-wrap items-center gap-x-8 gap-y-4">
+        <Reveal delay={2} className="mt-8">
+          <ul className="flex flex-wrap items-center gap-x-8 gap-y-2">
             <li>
               <a href={PERSON.cvPath} download className="link-action">
                 Download CV

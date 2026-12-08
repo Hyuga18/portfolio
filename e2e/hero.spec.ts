@@ -316,12 +316,12 @@ test.describe("Hero 3D Stack, opening, and still fallback", () => {
     expect(errors).toEqual([]);
   });
 
-  test("separates Meinard, the 3D Stack, the portrait, and Ga across standard and tall desktop viewports", async ({
+  test("keeps the masthead, copy and credits clear of the portrait, with the Stack behind the shoulders, across desktop viewports", async ({
     page,
   }, testInfo) => {
     test.skip(
       testInfo.project.name !== "desktop",
-      "Desktop poster separation check runs on desktop viewport",
+      "Desktop poster composition check runs on desktop viewport",
     );
 
     const errors = trackPageErrors(page);
@@ -334,8 +334,10 @@ test.describe("Hero 3D Stack, opening, and still fallback", () => {
       { width: 1024, height: 768 },
       { width: 1024, height: 900 },
       { width: 1024, height: 1366 },
+      { width: 1280, height: 720 },
       { width: 1280, height: 1024 },
       { width: 1600, height: 1080 },
+      { width: 1920, height: 1080 },
     ] as const;
 
     for (const viewport of desktopViewports) {
@@ -351,46 +353,56 @@ test.describe("Hero 3D Stack, opening, and still fallback", () => {
         const rangeRect = (el: HTMLElement) => {
           const range = document.createRange();
           range.selectNodeContents(el);
-          const r = range.getBoundingClientRect();
-          return { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
+          return range.getBoundingClientRect().toJSON() as DOMRect;
         };
-        const stack = document.querySelector<HTMLElement>(".hero-stack-box");
-        const photo = document.querySelector<HTMLElement>("[data-opening-photo]");
-        if (spans.length < 2 || !stack || !photo) return null;
-        const sr = stack.getBoundingClientRect();
-        const pr = photo.getBoundingClientRect();
+        const rect = (selector: string) =>
+          document.querySelector(selector)?.getBoundingClientRect().toJSON() as
+            | DOMRect
+            | undefined;
+        const stack = rect(".hero-stack-box");
+        const photo = rect("[data-opening-photo]");
+        const copy = rect(".hero-copy");
+        const credits = rect(".hero-credits");
+        const cta = rect('.hero-copy a[href="#work"]');
+        if (spans.length < 2 || !stack || !photo || !copy || !credits || !cta) {
+          return null;
+        }
         return {
           meinard: rangeRect(spans[0]!),
           ga: rangeRect(spans[1]!),
-          stack: {
-            left: sr.left,
-            right: sr.right,
-            top: sr.top,
-            bottom: sr.bottom,
-          },
-          photo: {
-            left: pr.left,
-            right: pr.right,
-            top: pr.top,
-            bottom: pr.bottom,
-          },
+          stack,
+          photo,
+          copy,
+          credits,
+          cta,
         };
       });
 
       const label = `${viewport.width}x${viewport.height}`;
       expect(boxes, label).not.toBeNull();
-      // "Meinard" sits cleanly above and left of the portrait (zero letters occluded behind the head).
-      expect(boxes!.meinard.bottom, label).toBeLessThanOrEqual(
-        boxes!.photo.top + 8,
+      const { meinard, ga, stack, photo, copy, credits, cta } = boxes!;
+
+      // Type and copy stay left of the portrait box, so no letter sits behind the head or suit.
+      expect(meinard.right, label).toBeLessThanOrEqual(photo.left + 8);
+      expect(ga.right, label).toBeLessThanOrEqual(copy.left);
+      expect(copy.right, label).toBeLessThanOrEqual(photo.left);
+      expect(credits.right, label).toBeLessThanOrEqual(photo.left);
+      // "Ga" shares a row with the copy, under "Meinard".
+      expect(ga.top, label).toBeGreaterThan((meinard.top + meinard.bottom) / 2);
+      expect(copy.top, label).toBeLessThan(ga.bottom);
+
+      // The Stack is centred behind the portrait and starts above its middle, so the top layer reads at the shoulders.
+      const stackCenterX = (stack.left + stack.right) / 2;
+      const photoCenterX = (photo.left + photo.right) / 2;
+      expect(Math.abs(stackCenterX - photoCenterX), label).toBeLessThan(4);
+      expect(stack.top, label).toBeLessThan((photo.top + photo.bottom) / 2);
+      expect((stack.top + stack.bottom) / 2, label).toBeLessThan(
+        photo.top + photo.height * 0.7,
       );
-      // The 3D Stack center sits to the left of the portrait center so all 3 layers stay unobstructed.
-      const stackCenterX = (boxes!.stack.left + boxes!.stack.right) / 2;
-      const photoCenterX = (boxes!.photo.left + boxes!.photo.right) / 2;
-      expect(stackCenterX, label).toBeLessThan(photoCenterX - 180);
-      // "Ga" sits to the right of the portrait without colliding, including on tall lg/xl viewports.
-      expect(boxes!.ga.left, label).toBeGreaterThanOrEqual(
-        boxes!.photo.right - 8,
-      );
+
+      // The credits rule sits close under the buttons and lines up with the portrait's base.
+      expect(credits.top - cta.bottom, label).toBeLessThanOrEqual(96);
+      expect(Math.abs(credits.bottom - photo.bottom), label).toBeLessThanOrEqual(2);
     }
 
     expect(errors).toEqual([]);

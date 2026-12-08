@@ -7,7 +7,7 @@ describe("Experience", () => {
     cleanup();
   });
 
-  it("renders Tito Solutions metrics and all three products in a compact 3-column desktop grid", () => {
+  it("puts the reach numbers in one intro sentence, leads with Ticketo and its figures, and pairs T201 HRIS with Tito Awards", () => {
     const { container } = render(<Experience />);
 
     expect(
@@ -19,24 +19,35 @@ describe("Experience", () => {
       ),
     ).toBeDefined();
 
-    for (const metric of ["290+", "100+", "4s → 0", "~50×"]) {
-      expect(screen.getByText(metric)).toBeDefined();
-    }
+    const intro = screen.getByText("290+ merged pull requests").closest("p");
+    expect(intro?.textContent).toContain("100+ employees");
 
     for (const name of ["Ticketo", "T201 HRIS", "Tito Awards"]) {
       expect(screen.getByRole("heading", { level: 3, name })).toBeDefined();
     }
 
+    const ticketo = screen
+      .getByRole("heading", { level: 3, name: "Ticketo" })
+      .closest("article");
+    expect(ticketo).not.toBeNull();
+    const facts = Array.from(ticketo?.querySelectorAll("dt") ?? []).map(
+      (dt) => dt.textContent,
+    );
+    expect(facts).toEqual(["4s → 0", "~50×"]);
+    expect(ticketo?.querySelector("p.max-w-prose")).not.toBeNull();
+
     const images = screen.getAllByRole("img");
     expect(images).toHaveLength(3);
 
-    const grid = container.querySelector(".lg\\:grid-cols-3");
-    expect(grid).not.toBeNull();
-    const articles = Array.from(grid?.querySelectorAll("article") ?? []);
-    expect(articles).toHaveLength(3);
-    for (const article of articles) {
-      const paragraphs = article.querySelectorAll("p");
-      expect(paragraphs[1]?.className).toContain("max-w-prose");
+    const pair = container.querySelector(".md\\:grid-cols-2");
+    const pairNames = Array.from(pair?.querySelectorAll("h3") ?? []).map(
+      (h3) => h3.textContent,
+    );
+    expect(pairNames).toEqual(["T201 HRIS", "Tito Awards"]);
+    for (const article of pair?.querySelectorAll("article") ?? []) {
+      expect(article.querySelector("p:last-of-type")?.className).toContain(
+        "max-w-prose",
+      );
     }
   });
 });
