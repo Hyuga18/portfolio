@@ -22,11 +22,18 @@ describe("Hero", () => {
     });
     expect(portrait.getAttribute("src")).toContain("me.png");
 
+    expect(screen.getByText("Available full-time from April 2027")).toBeDefined();
     expect(
-      screen.getByText(
-        "Full-stack developer · Available full-time from April 2027",
-      ),
-    ).toBeDefined();
+      screen.getByText("Available full-time from April 2027").parentElement
+        ?.textContent,
+    ).toBe("Full-stack developer Available full-time from April 2027");
+    for (const credit of [
+      "Cavite, Philippines (GMT+8)",
+      "Tito Solutions",
+      "March 2027",
+    ]) {
+      expect(screen.getByText(credit)).toBeDefined();
+    }
     expect(
       screen.getByText(
         "React and Next.js in front, NestJS and Postgres behind.",

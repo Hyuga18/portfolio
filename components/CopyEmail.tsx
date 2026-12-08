@@ -75,11 +75,11 @@ export function CopyEmail({ email }: CopyEmailProps) {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
       <a
         ref={emailRef}
         href={`mailto:${email}`}
-        className="type-subhead sm:type-display inline-block max-w-full break-words py-2.5 leading-[1.1] sm:leading-[1.1] text-ink underline decoration-2 underline-offset-[0.14em] transition-colors duration-150 hover:text-muted motion-reduce:transition-none"
+        className="type-subhead inline-block max-w-full break-words py-2.5 leading-[1.1] text-ink underline decoration-2 underline-offset-[0.14em] transition-colors duration-150 hover:text-muted motion-reduce:transition-none"
       >
         {email}
       </a>

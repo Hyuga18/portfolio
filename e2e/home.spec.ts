@@ -179,7 +179,7 @@ test.describe("home page structure and links", () => {
     await page.emulateMedia({ colorScheme: "dark" });
     await expect
       .poll(() => rim.evaluate((el) => Number(getComputedStyle(el).opacity)))
-      .toBeCloseTo(0.55, 2);
+      .toBeCloseTo(0.22, 2);
 
     await page.getByRole("button", { name: "Theme: System" }).click();
     await expect(

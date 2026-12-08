@@ -103,7 +103,7 @@ export const PROJECTS: readonly Project[] = [
     slug: "ai-detector-paper",
     name: "AI Detector Paper",
     summary:
-      "Open AI-text detector built to keep false accusations rare, using calibrated thresholds, two-model agreement, and an Inconclusive verdict. In a pre-registered test it wrongly flagged 2 of 1,857 unseen human documents (academic papers, L2 student essays, general web text), staying under a 1% false-positive limit in every genre.",
+      "Open AI-text detector that says Inconclusive rather than guess, built to keep false accusations rare. In a pre-registered test it wrongly flagged 2 of 1,857 unseen human documents, under a 1% false-positive limit in every genre.",
     role: "Researcher and developer",
     team: "Solo project",
     stack: ["Python", "PyTorch", "Transformers", "scikit-learn"],
@@ -117,7 +117,7 @@ export const PROJECTS: readonly Project[] = [
     slug: "moonsever",
     name: "Moonsever: Last Light",
     summary:
-      "Original 3D action roguelite in development for desktop. Playable so far: blade-and-elemental-magic combat against the Blights, an open night region with shrines, a hub village, and a first boss.",
+      "Original 3D action roguelite in development for desktop: blade-and-magic combat against the Blights across an open night region, a hub village, and a first boss.",
     role: "Game designer and developer",
     team: "Solo project",
     stack: ["Godot 4", "GDScript", "Jolt Physics", "Blender (bpy)", "GUT"],
@@ -131,7 +131,7 @@ export const PROJECTS: readonly Project[] = [
     slug: "vaultboard",
     name: "VaultBoard",
     summary:
-      "Obsidian plugin that turns a plain Markdown note into a Kanban board. Lines you don't touch are saved unchanged, so the board stays a readable note. Includes card modals, tags, checklists, keyboard control, and a guard against overwriting outside edits.",
+      "Obsidian plugin that turns a plain Markdown note into a Kanban board, saving the lines you don't touch unchanged so the board stays a readable note.",
     role: "Developer",
     team: "Solo project",
     stack: ["TypeScript", "Obsidian API", "esbuild", "Vitest"],

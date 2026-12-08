@@ -15,7 +15,7 @@ type NavProps = {
 
 export function Nav({ homeHref }: NavProps = {}) {
   const linkClassName =
-    "inline-flex min-h-11 min-w-11 items-center justify-center text-base font-semibold text-ink underline-offset-4 transition-colors duration-150 hover:text-accent hover:underline motion-reduce:transition-none";
+    "inline-flex min-h-11 min-w-11 items-center justify-center text-base font-semibold max-[359px]:text-sm text-ink underline-offset-4 transition-colors duration-150 hover:text-accent hover:underline focus-visible:transition-none motion-reduce:transition-none";
 
   return (
     <header className="relative z-30 w-full">
@@ -34,13 +34,13 @@ export function Nav({ homeHref }: NavProps = {}) {
         )}
 
         <div
-          className={`flex flex-wrap items-center gap-x-2 gap-y-2 sm:gap-x-6 ${
+          className={`flex flex-wrap items-center gap-x-2 gap-y-2 max-[359px]:gap-x-1 sm:gap-x-6 ${
             homeHref ? "" : "w-full justify-between sm:w-auto"
           }`}
         >
           <nav
             aria-label="Primary"
-            className="flex flex-wrap items-center gap-x-2 gap-y-1 sm:gap-x-5"
+            className="flex flex-wrap items-center gap-x-2 gap-y-1 max-[359px]:gap-x-1 sm:gap-x-5"
           >
             {NAV_LINKS.map((link) =>
               homeHref ? (
