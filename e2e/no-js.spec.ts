@@ -20,12 +20,11 @@ test.describe("JavaScript disabled", () => {
 
     const htmlClasses = await page.locator("html").getAttribute("class");
     expect(htmlClasses ?? "").not.toMatch(/\bjs\b/);
-    await expect(page.locator("html")).not.toHaveAttribute("data-opening");
 
     for (const selector of [
       "h1",
-      "[data-opening-photo]",
-      "[data-opening-still]",
+      ".hero-figure img",
+      '#stack img[src*="stack-still"]',
     ]) {
       const el = page.locator(selector).first();
       await expect(el).toBeVisible();
@@ -33,7 +32,15 @@ test.describe("JavaScript disabled", () => {
       expect(effectiveOpacity).toBe(1);
     }
 
-    for (const id of ["work", "experience", "about", "education", "contact"]) {
+    for (const id of [
+      "stack",
+      "work",
+      "experience",
+      "more-projects",
+      "about",
+      "education",
+      "contact",
+    ]) {
       const heading = page.locator(`#${id} h2`);
       await expect(heading).toBeVisible();
       const effectiveOpacity = await heading.evaluate(computeEffectiveOpacity);

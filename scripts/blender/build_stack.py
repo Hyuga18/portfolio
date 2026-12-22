@@ -1,12 +1,18 @@
 #!/usr/bin/env python3
 """
-Headless Blender 5.x script that builds sculptural Stack layer models and
-exports clean, uncompressed binary glTF 2.0 (.glb) assets for Three.js / R3F.
+Headless Blender 5.x script that builds the Stack as a device taken apart: a glass
+display (interface), a logic board (API) and an opened hard drive (data). Exports
+uncompressed .glb files for Three.js / R3F.
 
 Usage:
   /Applications/Blender.app/Contents/MacOS/Blender \
     --background --factory-startup --python scripts/blender/build_stack.py -- \
     --layer all --out-dir public/models [--save-blend stack.blend]
+
+Every object is named "<layer>_<role>"; components/stack/modelParts.ts maps the role to a
+material. The printed board comes from board_texture.py, which shares stack_layout.py.
+
+Blender Z-up -> Three.js Y-up (export_yup=True): X = X, Y = Z, Z = -Y.
 """
 
 from __future__ import annotations
@@ -15,1033 +21,338 @@ import argparse
 import math
 import os
 import sys
-from typing import Iterable, Sequence
 
 import bmesh
 import bpy
 from mathutils import Matrix, Vector
 
-RADIAL_SEGMENTS = 48
-INNER_SEGMENTS = 32
-SPACER_SEGMENTS = 16
-PORT_SEGMENTS = 24
-HARD_EDGE_ANGLE_DEG = 32.0
+sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import stack_layout as L  # noqa: E402
 
-# Blender Z-up -> Three.js Y-up mapping (export_yup=True):
-#   X_three = X_blender, Y_three = Z_blender, Z_three = -Y_blender
-Point2D = tuple[float, float]
-Point3D = tuple[float, float, float]
+SMOOTH_ANGLE = math.radians(35)
+TEXTURED = ("screen", "board")
 
 
-def parse_args(argv: Sequence[str]) -> argparse.Namespace:
-    if "--" in argv:
-        cli_args = list(argv[argv.index("--") + 1 :])
-    else:
-        cli_args = []
-
+def parse_args(argv):
+    cli = argv[argv.index("--") + 1 :] if "--" in argv else []
     parser = argparse.ArgumentParser(description="Build Portfolio Stack GLB models")
-    parser.add_argument(
-        "--layer",
-        choices=("data", "api", "interface", "all"),
-        default="all",
-        help="Which layer(s) to generate and export",
-    )
-    parser.add_argument(
-        "--out-dir",
-        default="public/models",
-        help="Output directory for exported .glb files",
-    )
-    parser.add_argument(
-        "--save-blend",
-        default="",
-        help="Optional path to save the generated .blend file for Blender GUI inspection",
-    )
-    return parser.parse_args(cli_args)
+    parser.add_argument("--layer", choices=("data", "api", "interface", "all"), default="all")
+    parser.add_argument("--out-dir", default="public/models")
+    parser.add_argument("--save-blend", default="")
+    return parser.parse_args(cli)
 
 
-def clear_scene() -> None:
-    bpy.ops.wm.read_factory_settings(use_empty=True)
+class Layer:
+    """Collects geometry per material role, so each role exports as one mesh."""
 
+    def __init__(self, name):
+        self.name = name
+        self.roles = {}
 
-def sample_rounded_rect_ring(
-    width: float,
-    depth: float,
-    radius: float,
-    *,
-    corner_segments: int = 8,
-    edge_subdivisions: int = 3,
-    center_xy: Point2D = (0.0, 0.0),
-) -> list[Point2D]:
-    """
-    Generate a strictly CCW 2D ring around a rounded rectangle with evenly
-    distributed edge midpoints so it lofts cleanly to inner rectangles or circles.
+    def bm(self, role):
+        if role not in self.roles:
+            mesh = bmesh.new()
+            if role in TEXTURED:
+                mesh.loops.layers.uv.new("UVMap")
+            self.roles[role] = mesh
+        return self.roles[role]
 
-    With defaults (corner_segments=8, edge_subdivisions=3):
-      4 corners * (8 + 1) + 4 straight edges * 3 = 48 points.
-    """
-    cx, cy = center_xy
-    hw = width / 2.0
-    hd = depth / 2.0
-    r = max(1e-4, min(radius, hw - 1e-4, hd - 1e-4))
+    def add(self, role, part, matrix=None):
+        if matrix is not None:
+            part.transform(matrix)
+        temp = bpy.data.meshes.new("temp")
+        part.to_mesh(temp)
+        part.free()
+        self.bm(role).from_mesh(temp)
+        bpy.data.meshes.remove(temp)
 
-    corners = [
-        (hw - r, hd - r, 0.0, math.pi * 0.5),
-        (-hw + r, hd - r, math.pi * 0.5, math.pi),
-        (-hw + r, -hd + r, math.pi, math.pi * 1.5),
-        (hw - r, -hd + r, math.pi * 1.5, math.pi * 2.0),
-    ]
+    def slab(self, role, size, at, corner=0.0, bevel=0.01, segments=2, rot=0.0):
+        """Box with rounded vertical corners and softened top and bottom edges. `at` is the base centre."""
+        w, d, h = size
+        part = rounded_prism(w, d, h, corner, bevel, segments)
+        self.add(role, part, Matrix.Translation(at) @ Matrix.Rotation(rot, 4, "Z"))
 
-    ring: list[Point2D] = []
-    for idx, (ox, oy, a0, a1) in enumerate(corners):
-        for s in range(corner_segments + 1):
-            t = s / corner_segments
-            ang = a0 + (a1 - a0) * t
-            ring.append((cx + ox + r * math.cos(ang), cy + oy + r * math.sin(ang)))
-
-        # Add evenly spaced intermediate points along the straight segment to the next corner
-        nx, ny, na0, _ = corners[(idx + 1) % 4]
-        p_end = (cx + ox + r * math.cos(a1), cy + oy + r * math.sin(a1))
-        p_next = (cx + nx + r * math.cos(na0), cy + ny + r * math.sin(na0))
-        for e in range(1, edge_subdivisions + 1):
-            frac = e / (edge_subdivisions + 1)
-            px = p_end[0] + (p_next[0] - p_end[0]) * frac
-            py = p_end[1] + (p_next[1] - p_end[1]) * frac
-            ring.append((px, py))
-
-    return ring
-
-
-def sample_aligned_circle_ring(
-    reference_ring: Sequence[Point2D],
-    radius: float,
-    *,
-    center_xy: Point2D = (0.0, 0.0),
-) -> list[Point2D]:
-    """
-    Generate a circle ring with 1:1 polar-angle alignment to `reference_ring`
-    so bridging from a rounded rectangle to an inner circular bay has zero twist.
-    """
-    cx, cy = center_xy
-    out: list[Point2D] = []
-    for px, py in reference_ring:
-        ang = math.atan2(py - cy, px - cx)
-        out.append((cx + radius * math.cos(ang), cy + radius * math.sin(ang)))
-    return out
-
-
-def add_lofted_rings(
-    bm: bmesh.types.BMesh,
-    rings: Sequence[Point3D | Sequence[Point3D]],
-    *,
-    closed_loop: bool = False,
-) -> None:
-    """
-    Connect a sequence of equal-length 3D rings (or single pole points at either
-    end) into clean quads/tris inside `bm`.
-    """
-    bm_rings: list[bmesh.types.BMVert | list[bmesh.types.BMVert]] = []
-    for entry in rings:
-        if (
-            isinstance(entry, tuple)
-            and len(entry) == 3
-            and isinstance(entry[0], (int, float))
-        ):
-            bm_rings.append(bm.verts.new(entry))
-        else:
-            bm_rings.append([bm.verts.new(p) for p in entry])
-
-    pair_count = len(bm_rings) if closed_loop else len(bm_rings) - 1
-    for idx in range(pair_count):
-        a = bm_rings[idx]
-        b = bm_rings[(idx + 1) % len(bm_rings)]
-
-        if isinstance(a, bmesh.types.BMVert) and isinstance(b, bmesh.types.BMVert):
-            continue
-
-        if isinstance(a, bmesh.types.BMVert) and isinstance(b, list):
-            n = len(b)
-            for i in range(n):
-                bm.faces.new((a, b[i], b[(i + 1) % n]))
-        elif isinstance(a, list) and isinstance(b, bmesh.types.BMVert):
-            n = len(a)
-            for i in range(n):
-                bm.faces.new((a[i], a[(i + 1) % n], b))
-        elif isinstance(a, list) and isinstance(b, list):
-            n = len(a)
-            if len(b) != n:
-                raise ValueError(f"Ring length mismatch: {n} vs {len(b)}")
-            for i in range(n):
-                nxt = (i + 1) % n
-                bm.faces.new((a[i], a[nxt], b[nxt], b[i]))
-
-
-def lift_ring(ring_2d: Sequence[Point2D], z: float) -> list[Point3D]:
-    return [(x, y, z) for x, y in ring_2d]
-
-
-def add_revolved_profile(
-    bm: bmesh.types.BMesh,
-    profile: Sequence[tuple[float, float]],
-    *,
-    segments: int = RADIAL_SEGMENTS,
-    z_offset: float = 0.0,
-    center_xy: Point2D = (0.0, 0.0),
-    closed_loop: bool = False,
-    axis_matrix: Matrix | None = None,
-) -> None:
-    """
-    Revolve a 2D (radius, z) profile around local +Z, optionally transformed
-    by `axis_matrix` (for cardinal horizontal ports).
-    """
-    cx, cy = center_xy
-    eps = 1e-6
-    rings: list[Point3D | list[Point3D]] = []
-
-    def xform(pt: Point3D) -> Point3D:
-        if axis_matrix is None:
-            return pt
-        v = axis_matrix @ Vector(pt)
-        return (v.x, v.y, v.z)
-
-    for r, z in profile:
-        z_local = z + z_offset
-        if not closed_loop and r <= eps:
-            rings.append(xform((cx, cy, z_local)))
-        else:
-            ring_pts: list[Point3D] = []
-            for i in range(segments):
-                theta = (2.0 * math.pi * i) / segments
-                x = cx + r * math.cos(theta)
-                y = cy + r * math.sin(theta)
-                ring_pts.append(xform((x, y, z_local)))
-            rings.append(ring_pts)
-
-    add_lofted_rings(bm, rings, closed_loop=closed_loop)
-
-
-def add_rounded_slab(
-    bm: bmesh.types.BMesh,
-    width: float,
-    depth: float,
-    height: float,
-    corner_radius: float,
-    *,
-    location: Point3D = (0.0, 0.0, 0.0),
-    bevel: float = 0.014,
-    corner_segments: int = 6,
-    edge_subdivisions: int = 2,
-) -> None:
-    """Create a watertight 2-step chamfered rounded-rectangle slab inside `bm`."""
-    cx, cy, cz = location
-    hh = height / 2.0
-    b = min(bevel, hh * 0.4, width * 0.15, depth * 0.15)
-    b1 = b * 0.45
-
-    def r_ring(inset: float, z_rel: float) -> list[Point3D]:
-        pts = sample_rounded_rect_ring(
-            width - inset * 2.0,
-            depth - inset * 2.0,
-            max(0.01, corner_radius - inset),
-            corner_segments=corner_segments,
-            edge_subdivisions=edge_subdivisions,
-            center_xy=(cx, cy),
+    def cylinder(self, role, radius, height, at, segments=32, bevel=0.0, axis="Z"):
+        part = bmesh.new()
+        bmesh.ops.create_cone(
+            part, cap_ends=True, segments=segments, radius1=radius, radius2=radius, depth=height
         )
-        return lift_ring(pts, cz + z_rel)
+        if bevel:
+            edges = [e for e in part.edges if abs(e.verts[0].co.z - e.verts[1].co.z) < 1e-6]
+            bmesh.ops.bevel(part, geom=edges, offset=bevel, segments=2, profile=0.5, affect="EDGES")
+        turn = Matrix.Rotation(math.pi / 2, 4, {"X": "Y", "Y": "X", "Z": "Z"}[axis]) if axis != "Z" else Matrix()
+        offset = Vector((0, 0, height / 2)) if axis == "Z" else Vector()
+        self.add(role, part, Matrix.Translation(Vector(at) + offset) @ turn)
 
-    rings: list[Point3D | list[Point3D]] = [
-        (cx, cy, cz - hh),
-        r_ring(b, -hh),
-        r_ring(b1, -hh + b1),
-        r_ring(0.0, -hh + b),
-        r_ring(0.0, hh - b),
-        r_ring(b1, hh - b1),
-        r_ring(b, hh),
-        (cx, cy, cz + hh),
-    ]
-    add_lofted_rings(bm, rings, closed_loop=False)
-
-
-def add_rounded_frame_band(
-    bm: bmesh.types.BMesh,
-    outer_w: float,
-    outer_d: float,
-    outer_r: float,
-    wall_thickness: float,
-    height: float,
-    *,
-    z_center: float = 0.0,
-    bevel: float = 0.004,
-    corner_segments: int = 8,
-    edge_subdivisions: int = 3,
-    center_xy: Point2D = (0.0, 0.0),
-) -> None:
-    """Create a closed rectangular ring/belt (e.g., waist inlay or bezel frame)."""
-    hh = height / 2.0
-    b = min(bevel, hh * 0.4, wall_thickness * 0.35)
-    inner_w = outer_w - wall_thickness * 2.0
-    inner_d = outer_d - wall_thickness * 2.0
-    inner_r = max(0.01, outer_r - wall_thickness)
-
-    def ring_at(w: float, d: float, r: float, z: float) -> list[Point3D]:
-        pts = sample_rounded_rect_ring(
-            w,
-            d,
-            r,
-            corner_segments=corner_segments,
-            edge_subdivisions=edge_subdivisions,
-            center_xy=center_xy,
-        )
-        return lift_ring(pts, z_center + z)
-
-    rings = [
-        ring_at(inner_w, inner_d, inner_r, -hh),
-        ring_at(outer_w - b * 2.0, outer_d - b * 2.0, max(0.01, outer_r - b), -hh),
-        ring_at(outer_w, outer_d, outer_r, -hh + b),
-        ring_at(outer_w, outer_d, outer_r, hh - b),
-        ring_at(outer_w - b * 2.0, outer_d - b * 2.0, max(0.01, outer_r - b), hh),
-        ring_at(inner_w, inner_d, inner_r, hh),
-    ]
-    add_lofted_rings(bm, rings, closed_loop=True)
-
-
-def add_beveled_box(
-    bm: bmesh.types.BMesh,
-    size: tuple[float, float, float],
-    *,
-    location: Point3D = (0.0, 0.0, 0.0),
-    rot_z: float = 0.0,
-    bevel: float = 0.008,
-) -> None:
-    """Create a cleanly beveled rectangular prism directly inside `bm`."""
-    sx, sy, sz = size
-    temp = bmesh.new()
-    bmesh.ops.create_cube(temp, size=1.0)
-    bmesh.ops.scale(temp, vec=(sx, sy, sz), verts=temp.verts)
-    if bevel > 0.0:
-        bmesh.ops.bevel(
-            temp,
-            geom=list(temp.edges),
-            offset=bevel,
-            offset_type="OFFSET",
-            segments=2,
-            profile=0.5,
-            affect="EDGES",
-            clamp_overlap=True,
-        )
-    xform = Matrix.Translation(Vector(location)) @ Matrix.Rotation(rot_z, 4, "Z")
-    bmesh.ops.transform(temp, matrix=xform, verts=temp.verts)
-
-    vert_map = {v: bm.verts.new(v.co) for v in temp.verts}
-    for face in temp.faces:
-        bm.faces.new([vert_map[v] for v in face.verts])
-    temp.free()
-
-
-def finalize_bmesh_to_object(
-    bm: bmesh.types.BMesh,
-    name: str,
-    collection: bpy.types.Collection,
-    *,
-    hard_angle_deg: float = HARD_EDGE_ANGLE_DEG,
-) -> bpy.types.Object:
-    """
-    Weld tiny seams, fix outward normals, split sharp architectural creases for
-    artifact-free smooth shading on curved surfaces, and link into `collection`.
-    """
-    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-
-    for face in bm.faces:
-        face.smooth = True
-
-    threshold = math.radians(hard_angle_deg)
-    sharp_edges = [
-        edge
-        for edge in bm.edges
-        if len(edge.link_faces) == 2
-        and edge.calc_face_angle(0.0) > threshold
-    ]
-    if sharp_edges:
-        bmesh.ops.split_edges(bm, edges=sharp_edges)
-
-    bmesh.ops.triangulate(bm, faces=bm.faces)
-
-    mesh = bpy.data.meshes.new(name)
-    bm.to_mesh(mesh)
-    bm.free()
-    mesh.update()
-
-    obj = bpy.data.objects.new(name, mesh)
-    collection.objects.link(obj)
-    return obj
-
-
-# ----------------------------------------------------------------------
-# Layer 2 (Bottom): Data — 3 sculpted platters, spindle, spacers, inlays
-# ----------------------------------------------------------------------
-def build_data_layer() -> list[bpy.types.Object]:
-    collection = bpy.data.collections.new("Layer_Data")
-    bpy.context.scene.collection.children.link(collection)
-
-    platter_z_offsets = (-0.22, 0.0, 0.22)
-    outer_r = 1.15
-    half_h = 0.068
-
-    bm_body = bmesh.new()
-    for idx, z_off in enumerate(platter_z_offsets):
-        is_top = idx == len(platter_z_offsets) - 1
-        profile: list[tuple[float, float]] = [
-            (0.0, -half_h),
-            (0.42, -half_h),
-            (0.44, -half_h + 0.008),
-            (1.02, -half_h + 0.008),
-            (1.045, -half_h),
-            (1.108, -half_h),
-            (1.136, -half_h + 0.012),
-            (outer_r, -half_h + 0.028),
-            (outer_r, -0.015),
-            (1.142, -0.015),
-            (1.110, -0.013),
-            (1.110, 0.013),
-            (1.142, 0.015),
-            (outer_r, 0.015),
-            (outer_r, half_h - 0.028),
-            (1.136, half_h - 0.012),
-            (1.108, half_h),
-            (1.025, half_h),
+    def ring(self, role, outer, inner, height, at, segments=96, bevel=0.006):
+        """Flat washer, revolved from a bevelled rectangle."""
+        b = bevel
+        profile = [
+            (inner, 0), (outer - b, 0), (outer, b), (outer, height - b),
+            (outer - b, height), (inner + b, height), (inner, height - b),
         ]
+        part = bmesh.new()
+        loops = []
+        for i in range(segments):
+            a = 2 * math.pi * i / segments
+            loops.append([part.verts.new((r * math.cos(a), r * math.sin(a), z)) for r, z in profile])
+        n = len(profile)
+        for i in range(segments):
+            here, there = loops[i], loops[(i + 1) % segments]
+            for j in range(n):
+                part.faces.new((here[j], there[j], there[(j + 1) % n], here[(j + 1) % n]))
+        bmesh.ops.recalc_face_normals(part, faces=part.faces)
+        self.add(role, part, Matrix.Translation(at))
 
-        if is_top:
-            dish_z = half_h - 0.016
-            ridge_z = dish_z + 0.007
-            profile.extend(
-                [
-                    (1.005, dish_z),
-                    (0.885, dish_z),
-                    (0.875, ridge_z),
-                    (0.845, ridge_z),
-                    (0.835, dish_z),
-                    (0.665, dish_z),
-                    (0.655, ridge_z),
-                    (0.625, ridge_z),
-                    (0.615, dish_z),
-                    (0.415, dish_z),
-                    (0.400, half_h - 0.006),
-                    (0.0, half_h - 0.006),
-                ]
-            )
-        else:
-            deck_z = half_h - 0.010
-            profile.extend(
-                [
-                    (1.005, deck_z),
-                    (0.415, deck_z),
-                    (0.400, half_h - 0.004),
-                    (0.0, half_h - 0.004),
-                ]
-            )
+    def outline(self, role, points, height, at, bevel=0.008):
+        """Extruded polygon (counter-clockwise points)."""
+        part = bmesh.new()
+        face = part.faces.new([part.verts.new((x, y, 0)) for x, y in points])
+        top = bmesh.ops.extrude_face_region(part, geom=[face])
+        for v in (g for g in top["geom"] if isinstance(g, bmesh.types.BMVert)):
+            v.co.z = height
+        bmesh.ops.recalc_face_normals(part, faces=part.faces)
+        edges = [e for e in part.edges if all(v.co.z > height - 1e-6 for v in e.verts)]
+        bmesh.ops.bevel(part, geom=edges, offset=bevel, segments=2, profile=0.5, affect="EDGES")
+        self.add(role, part, Matrix.Translation(at))
 
-        add_revolved_profile(
-            bm_body,
-            profile,
-            segments=RADIAL_SEGMENTS,
-            z_offset=z_off,
-            closed_loop=False,
-        )
+    def plane(self, role, width, depth, at):
+        """Upward quad with UVs covering 0..1, for the textured faces."""
+        part = bmesh.new()
+        uv = part.loops.layers.uv.new("UVMap")
+        w, d = width / 2, depth / 2
+        corners = [(-w, -d, 0, 0), (w, -d, 1, 0), (w, d, 1, 1), (-w, d, 0, 1)]
+        face = part.faces.new([part.verts.new((x, y, 0)) for x, y, _, _ in corners])
+        for loop, (_, _, u, v) in zip(face.loops, corners):
+            loop[uv].uv = (u, v)
+        self.add(role, part, Matrix.Translation(at))
 
-    body_obj = finalize_bmesh_to_object(bm_body, "data_body", collection)
+    def objects(self):
+        out = []
+        for role, bm in self.roles.items():
+            bm.normal_update()
+            for face in bm.faces:
+                face.smooth = True
+            for edge in bm.edges:
+                edge.smooth = len(edge.link_faces) == 2 and edge.calc_face_angle(0) < SMOOTH_ANGLE
+            mesh = bpy.data.meshes.new(f"{self.name}_{role}")
+            bm.to_mesh(mesh)
+            bm.free()
+            obj = bpy.data.objects.new(f"{self.name}_{role}", mesh)
+            bpy.context.scene.collection.objects.link(obj)
+            out.append(obj)
+        return out
 
-    bm_inset = bmesh.new()
-    spindle_profile: list[tuple[float, float]] = [
-        (0.0, -0.288),
-        (0.30, -0.288),
-        (0.34, -0.282),
-        (0.36, -0.270),
-        (0.36, 0.278),
-        (0.33, 0.288),
-        (0.285, 0.292),
-        (0.270, 0.304),
-        (0.145, 0.304),
-        (0.130, 0.290),
-        (0.0, 0.290),
-    ]
-    add_revolved_profile(
-        bm_inset,
-        spindle_profile,
-        segments=INNER_SEGMENTS,
-        z_offset=0.0,
-        closed_loop=False,
-    )
 
-    for gap_z in (-0.11, 0.11):
-        collar_profile = [
-            (0.355, -0.044),
-            (0.435, -0.044),
-            (0.445, -0.036),
-            (0.410, -0.022),
-            (0.410, 0.022),
-            (0.445, 0.036),
-            (0.435, 0.044),
-            (0.355, 0.044),
+def rounded_prism(w, d, h, corner, bevel, segments=2):
+    part = bmesh.new()
+    bmesh.ops.create_cube(part, size=1)
+    part.transform(Matrix.Translation((0, 0, h / 2)) @ Matrix.Diagonal((w, d, h, 1)))
+    if corner:
+        upright = [e for e in part.edges if abs(e.verts[0].co.z - e.verts[1].co.z) > h / 2]
+        bmesh.ops.bevel(part, geom=upright, offset=corner, segments=3 if corner < 0.04 else 10, profile=0.5, affect="EDGES")
+    if bevel:
+        flat = [
+            e for e in part.edges
+            if abs(e.verts[0].co.z - e.verts[1].co.z) < 1e-6 and e.calc_face_angle(0) > 0.5
         ]
-        add_revolved_profile(
-            bm_inset,
-            collar_profile,
-            segments=INNER_SEGMENTS,
-            z_offset=gap_z,
-            closed_loop=True,
-        )
+        bmesh.ops.bevel(part, geom=flat, offset=bevel, segments=segments, profile=0.5, affect="EDGES")
+    return part
 
-    spacer_r = 0.80
-    spacer_angles = [math.radians(a) for a in (45.0, 135.0, 225.0, 315.0)]
-    spacer_profile = [
-        (0.0, -0.052),
-        (0.064, -0.052),
-        (0.064, -0.036),
-        (0.048, -0.028),
-        (0.048, 0.028),
-        (0.064, 0.036),
-        (0.064, 0.052),
-        (0.0, 0.052),
-    ]
-    for gap_z in (-0.11, 0.11):
-        for theta in spacer_angles:
-            add_revolved_profile(
-                bm_inset,
-                spacer_profile,
-                segments=SPACER_SEGMENTS,
-                z_offset=gap_z,
-                center_xy=(spacer_r * math.cos(theta), spacer_r * math.sin(theta)),
-                closed_loop=False,
-            )
 
-    top_dish_z = platter_z_offsets[-1] + half_h - 0.016
-    for theta in spacer_angles:
-        add_beveled_box(
-            bm_inset,
-            size=(0.095, 0.032, 0.016),
-            location=(0.945 * math.cos(theta), 0.945 * math.sin(theta), top_dish_z + 0.008),
-            rot_z=theta,
-            bevel=0.003,
-        )
+def boolean_cut(base, cutters):
+    """Returns `base` (bmesh) minus every cutter (bmesh)."""
+    def as_object(bm, name):
+        mesh = bpy.data.meshes.new(name)
+        bm.to_mesh(mesh)
+        bm.free()
+        obj = bpy.data.objects.new(name, mesh)
+        bpy.context.scene.collection.objects.link(obj)
+        return obj
 
-    inset_obj = finalize_bmesh_to_object(bm_inset, "data_inset", collection)
+    target = as_object(base, "cut_target")
+    tools = [as_object(c, "cut_tool") for c in cutters]
+    for tool in tools:
+        mod = target.modifiers.new("cut", "BOOLEAN")
+        mod.operation, mod.solver, mod.object = "DIFFERENCE", "EXACT", tool
+    result = bmesh.new()
+    result.from_object(target, bpy.context.evaluated_depsgraph_get())
+    for obj in (target, *tools):
+        bpy.data.objects.remove(obj, do_unlink=True)
+    return result
 
-    bm_accent = bmesh.new()
-    for z_off in platter_z_offsets:
-        ring_profile = [
-            (1.113, -0.011),
-            (1.143, -0.011),
-            (1.147, -0.007),
-            (1.147, 0.007),
-            (1.143, 0.011),
-            (1.113, 0.011),
-        ]
-        add_revolved_profile(
-            bm_accent,
-            ring_profile,
-            segments=RADIAL_SEGMENTS,
-            z_offset=z_off,
-            closed_loop=True,
-        )
 
-    top_collar_z = platter_z_offsets[-1] + half_h - 0.006
-    spindle_ring_profile = [
-        (0.362, -0.006),
-        (0.396, -0.006),
-        (0.400, -0.002),
-        (0.400, 0.007),
-        (0.394, 0.011),
-        (0.366, 0.011),
-        (0.362, 0.007),
-    ]
-    add_revolved_profile(
-        bm_accent,
-        spindle_ring_profile,
-        segments=INNER_SEGMENTS,
-        z_offset=top_collar_z,
-        closed_loop=True,
+def screw(layer, x, y, z, r=0.05):
+    layer.cylinder("steel", r, 0.022, (x, y, z), segments=24, bevel=0.006)
+    layer.cylinder("black", r * 0.45, 0.004, (x, y, z + 0.0205), segments=6)
+
+
+# --- Interface: a glass display in an aluminium shell -------------------------------------
+
+
+def build_interface():
+    layer = Layer("interface")
+    layer.slab("aluminium", (3.1, 2.04, 0.12), (0, 0, -0.06), corner=0.15, bevel=0.022, segments=4)
+    layer.slab("glass", (3.03, 1.97, 0.016), (0, 0, 0.058), corner=0.125, bevel=0.006)
+    layer.plane("screen", 2.8, 1.75, (0, 0, 0.0752))
+    layer.cylinder("lens", 0.018, 0.002, (0, 0.93, 0.0735), segments=20)
+    # side controls and ports
+    layer.slab("steel", (0.3, 0.02, 0.04), (0.9, 1.022, -0.02), corner=0.008, bevel=0.004)
+    layer.slab("steel", (0.14, 0.02, 0.04), (0.6, 1.022, -0.02), corner=0.008, bevel=0.004)
+    layer.slab("black", (0.22, 0.012, 0.045), (0, -1.017, -0.022), corner=0.004, bevel=0.0)
+    for side in (-1, 1):
+        for i in range(7):
+            layer.cylinder("black", 0.011, 0.008, (side * (0.45 + i * 0.055), -1.018, 0), segments=12, axis="Y")
+    return layer.objects()
+
+
+# --- API: a populated logic board ---------------------------------------------------------
+
+
+def chip(layer, x, y, w, d, h, z, legs=0):
+    layer.slab("chip", (w, d, h), (x, y, z + 0.008), corner=0.012, bevel=0.009)
+    layer.cylinder("chipmark", 0.014, 0.001, (x - w / 2 + 0.045, y + d / 2 - 0.045, z + h + 0.0078), segments=16)
+    if legs:
+        pitch = (w - 0.06) / (legs - 1)
+        for i in range(legs):
+            o = -w / 2 + 0.03 + i * pitch
+            for s in (-1, 1):
+                layer.slab("tin", (pitch * 0.45, 0.05, 0.012), (x + o, y + s * (d / 2 + 0.018), z), bevel=0)
+                layer.slab("tin", (0.05, pitch * 0.45, 0.012), (x + s * (w / 2 + 0.018), y + o, z), bevel=0)
+
+
+def build_api():
+    layer = Layer("api")
+    top = 0.035
+    layer.slab("pcb", (*L.BOARD, 0.07), (0, 0, -top), corner=0.09, bevel=0.005)
+    layer.plane("board", L.BOARD[0] - 0.02, L.BOARD[1] - 0.02, (0, 0, top + 0.0008))
+    z = top
+
+    cx, cy, size = L.CPU
+    layer.slab("substrate", (size, size, 0.03), (cx, cy, z), corner=0.012, bevel=0.004)
+    layer.slab("spreader", (size * 0.86, size * 0.86, 0.022), (cx, cy, z + 0.03), corner=0.05, bevel=0.006)
+    layer.slab("spreader", (size * 0.72, size * 0.72, 0.034), (cx, cy, z + 0.05), corner=0.05, bevel=0.012, segments=3)
+
+    for x, y in L.MEMORY:
+        chip(layer, x, y, *L.MEMORY_SIZE, 0.05, z)
+    for x, y, s in L.CONTROLLERS:
+        chip(layer, x, y, s, s, 0.045, z, legs=11)
+
+    for x, y in L.INDUCTORS:
+        layer.slab("ferrite", (0.17, 0.17, 0.1), (x, y, z), corner=0.02, bevel=0.012)
+        for s in (-1, 1):
+            layer.slab("tin", (0.09, 0.02, 0.05), (x, y + s * 0.09, z), bevel=0)
+    for x, y in L.CAPACITORS:
+        layer.slab("black", (0.17, 0.17, 0.022), (x, y, z), corner=0.03, bevel=0.004)
+        layer.cylinder("aluminium", 0.078, 0.16, (x, y, z + 0.02), segments=32, bevel=0.012)
+        layer.slab("black", (0.05, 0.13, 0.0012), (x - 0.045, y, z + 0.18), bevel=0)
+
+    for x, y, rotated in L.small_parts():
+        w, d = (0.03, 0.05) if rotated else (0.05, 0.03)
+        layer.slab("ceramic", (w, d, 0.024), (x, y, z), bevel=0)
+        for s in (-1, 1):
+            tip = (0.032, 0.014) if rotated else (0.014, 0.032)
+            layer.slab("tin", (*tip, 0.026), (x + (0 if rotated else s * 0.024), y + (s * 0.024 if rotated else 0), z), bevel=0)
+
+    for x, y, width in L.PORTS:
+        shell = rounded_prism(0.34, width, 0.13, 0.0, 0.012)
+        hole = rounded_prism(0.28, width - 0.05, 0.08, 0.0, 0.0)
+        hole.transform(Matrix.Translation((-0.08, 0, 0.025)))
+        layer.add("steel", boolean_cut(shell, [hole]), Matrix.Translation((x + 0.03, y, z)))
+        layer.slab("black", (0.2, width - 0.12, 0.022), (x + 0.02, y, z + 0.054), bevel=0.003)
+
+    # board-to-board connector and its flat cable stub
+    layer.slab("black", (0.12, 0.62, 0.07), (1.36, 0.04, z), corner=0.01, bevel=0.006)
+    for i in range(18):
+        layer.slab("gold", (0.05, 0.014, 0.01), (1.29, -0.23 + i * 0.032, z), bevel=0)
+    for x, y in L.FINGERS:
+        layer.slab("gold", (0.038, 0.12, 0.003), (x, y, z), bevel=0)
+    for x, y in L.HOLES:
+        screw(layer, x, y, z, 0.056)
+    return layer.objects()
+
+
+# --- Data: a hard drive with the lid off --------------------------------------------------
+
+
+def build_data():
+    layer = Layer("data")
+    hub = (-0.5, 0.0)
+    pivot = (0.86, -0.36)
+
+    case = rounded_prism(3.04, 2.0, 0.42, 0.12, 0.022, 3)
+    well = bmesh.new()
+    bmesh.ops.create_cone(well, cap_ends=True, segments=96, radius1=0.93, radius2=0.93, depth=0.6)
+    well.transform(Matrix.Translation((*hub, 0.38)))
+    bay = rounded_prism(1.12, 1.72, 0.6, 0.16, 0)
+    bay.transform(Matrix.Translation((0.84, 0, 0.1)))
+    layer.add("casting", boolean_cut(case, [well, bay]), Matrix.Translation((0, 0, -0.21)))
+
+    floor = -0.21 + 0.08
+    # platters: two mirror discs with a spacer between them
+    for i in range(2):
+        layer.ring("platter", 0.88, 0.2, 0.022, (*hub, floor + 0.09 + i * 0.13), segments=128, bevel=0.004)
+    top = floor + 0.09 + 0.13 + 0.022
+    layer.cylinder("steel", 0.21, 0.2, (*hub, floor), segments=64)
+    layer.ring("aluminium", 0.27, 0.11, 0.03, (*hub, top), segments=72, bevel=0.007)
+    layer.cylinder("steel", 0.108, 0.022, (*hub, top), segments=48, bevel=0.006)
+    for i in range(6):
+        a = math.pi / 6 + i * math.pi / 3
+        screw(layer, hub[0] + 0.19 * math.cos(a), hub[1] + 0.19 * math.sin(a), top + 0.026, 0.03)
+
+    # actuator arm: pivot, tapered arm, suspension and head over the platter
+    head = Vector((-0.12, 0.42))
+    base = Vector(pivot)
+    along = (head - base).normalized()
+    side = Vector((-along.y, along.x))
+    length = (head - base).length
+    arm_z = top + 0.012
+
+    def at(t, s):
+        p = base + along * (t * length) + side * s
+        return (p.x, p.y)
+
+    layer.outline(
+        "aluminium",
+        [at(-0.06, -0.17), at(0.1, -0.17), at(0.66, -0.055), at(0.66, 0.055), at(0.1, 0.17), at(-0.06, 0.17)],
+        0.05,
+        (0, 0, arm_z - 0.03),
     )
+    layer.outline("steel", [at(0.62, -0.045), at(0.97, -0.014), at(0.97, 0.014), at(0.62, 0.045)], 0.008, (0, 0, arm_z + 0.012), bevel=0.002)
+    tip = at(0.97, 0)
+    layer.slab("black", (0.07, 0.055, 0.02), (*tip, arm_z - 0.006), bevel=0.003, rot=math.atan2(along.y, along.x))
+    layer.cylinder("steel", 0.15, 0.24, (*pivot, floor), segments=48, bevel=0.012)
+    layer.cylinder("aluminium", 0.105, 0.035, (*pivot, floor + 0.235), segments=48, bevel=0.01)
+    screw(layer, *pivot, floor + 0.265, 0.05)
 
-    accent_obj = finalize_bmesh_to_object(bm_accent, "data_accent", collection)
-    return [body_obj, inset_obj, accent_obj]
+    # voice coil: copper winding between two steel plates
+    back = Vector(at(-0.16, 0))
+    angle = math.atan2(along.y, along.x)
+    layer.slab("steel", (0.3, 0.5, 0.05), (back.x, back.y, floor), corner=0.08, bevel=0.01, rot=angle)
+    layer.slab("copper", (0.2, 0.36, 0.05), (*at(-0.17, 0), arm_z - 0.04), corner=0.08, bevel=0.012, rot=angle)
 
+    # head ribbon, filter and controller in the open bay
+    layer.slab("flex", (0.34, 0.012, 0.14), (1.1, -0.1, floor), bevel=0.002, rot=0.5)
+    layer.slab("flex", (0.42, 0.3, 0.012), (1.04, 0.2, floor + 0.002), corner=0.03, bevel=0)
+    chip(layer, 1.02, 0.2, 0.2, 0.16, 0.035, floor + 0.012)
+    layer.slab("black", (0.3, 0.22, 0.14), (1.16, 0.66, floor), corner=0.03, bevel=0.01)
 
-# ----------------------------------------------------------------------
-# Layer 1 (Middle): API — machined chassis, sunken telemetry bay & ports
-# ----------------------------------------------------------------------
-def build_api_layer() -> list[bpy.types.Object]:
-    """
-    Build Layer 1 (API — middle) in Blender Z-up coordinates.
-
-    Envelope matches spec (2.30 x 2.30 x 0.30 rounded chassis, 4 flanged
-    cardinal I/O sockets extending to +/-1.34, central telemetry ring bay).
-    """
-    collection = bpy.data.collections.new("Layer_API")
-    bpy.context.scene.collection.children.link(collection)
-
-    w = 2.30
-    corner_r = 0.24
-    hh = 0.15  # 0.30 thick chassis
-
-    # ------------------------------------------------------------------
-    # 1. api_body: watertight rounded-square chassis with waist groove &
-    #    zero-boolean sunken circular telemetry bay + 4 port mounting bosses
-    # ------------------------------------------------------------------
-    bm_body = bmesh.new()
-
-    outer_ref = sample_rounded_rect_ring(w, w, corner_r)
-
-    def rect_ring(inset: float, z: float) -> list[Point3D]:
-        pts = sample_rounded_rect_ring(
-            w - inset * 2.0,
-            w - inset * 2.0,
-            max(0.02, corner_r - inset),
-        )
-        return lift_ring(pts, z)
-
-    def well_ring(r: float, z: float) -> list[Point3D]:
-        pts = sample_aligned_circle_ring(outer_ref, r)
-        return lift_ring(pts, z)
-
-    chassis_rings: list[Point3D | list[Point3D]] = [
-        # Underside subtle recess
-        (0.0, 0.0, -hh + 0.014),
-        well_ring(0.76, -hh + 0.014),
-        well_ring(0.79, -hh),
-        # Lower 2-step machined chamfer
-        rect_ring(0.052, -hh),
-        rect_ring(0.018, -hh + 0.016),
-        rect_ring(0.0, -hh + 0.042),
-        # Lower sidewall into continuous waist groove
-        rect_ring(0.0, -0.022),
-        rect_ring(0.008, -0.022),
-        rect_ring(0.040, -0.018),
-        rect_ring(0.040, 0.018),
-        rect_ring(0.008, 0.022),
-        rect_ring(0.0, 0.022),
-        # Upper sidewall & 2-step machined top chamfer
-        rect_ring(0.0, hh - 0.042),
-        rect_ring(0.018, hh - 0.016),
-        rect_ring(0.052, hh),
-        # Top deck transitioning radially into the sunken circular telemetry well
-        well_ring(0.78, hh),
-        well_ring(0.75, hh - 0.012),
-        well_ring(0.72, hh - 0.048),
-        well_ring(0.32, hh - 0.048),
-        (0.0, 0.0, hh - 0.048),
-    ]
-    add_lofted_rings(bm_body, chassis_rings, closed_loop=False)
-
-    # 4 cardinal port mounting collars seated flush on the chassis flanks
-    port_axes = [
-        Matrix.Rotation(math.pi / 2.0, 4, "Y"),   # +X
-        Matrix.Rotation(-math.pi / 2.0, 4, "Y"),  # -X
-        Matrix.Rotation(-math.pi / 2.0, 4, "X"),  # +Y
-        Matrix.Rotation(math.pi / 2.0, 4, "X"),   # -Y
-    ]
-    boss_profile = [
-        (0.0, 1.08),
-        (0.142, 1.08),
-        (0.142, 1.152),
-        (0.128, 1.168),
-        (0.112, 1.168),
-        (0.112, 1.135),
-        (0.0, 1.135),
-    ]
-    for mat in port_axes:
-        add_revolved_profile(
-            bm_body,
-            boss_profile,
-            segments=PORT_SEGMENTS,
-            closed_loop=False,
-            axis_matrix=mat,
-        )
-
-    body_obj = finalize_bmesh_to_object(bm_body, "api_body", collection)
-
-    # ------------------------------------------------------------------
-    # 2. api_inset: central core, machined telemetry ring, 4 collared I/O
-    #    connector sockets with recessed bores & center pins, corner pads
-    # ------------------------------------------------------------------
-    bm_inset = bmesh.new()
-
-    well_floor_z = hh - 0.048  # 0.102
-
-    # Central API hub core inside the sunken circular well
-    core_profile = [
-        (0.0, well_floor_z - 0.010),
-        (0.335, well_floor_z - 0.010),
-        (0.335, well_floor_z + 0.048),
-        (0.305, well_floor_z + 0.072),
-        (0.245, well_floor_z + 0.076),
-        (0.230, well_floor_z + 0.090),
-        (0.145, well_floor_z + 0.090),
-        (0.130, well_floor_z + 0.068),
-        (0.0, well_floor_z + 0.068),
-    ]
-    add_revolved_profile(
-        bm_inset,
-        core_profile,
-        segments=INNER_SEGMENTS,
-        closed_loop=False,
-    )
-
-    # Machined outer telemetry ring (replaces plain stand-in TorusGeometry)
-    telemetry_ring_profile = [
-        (0.545, well_floor_z - 0.004),
-        (0.650, well_floor_z - 0.004),
-        (0.665, well_floor_z + 0.018),
-        (0.665, well_floor_z + 0.070),
-        (0.635, well_floor_z + 0.096),
-        (0.568, well_floor_z + 0.096),
-        (0.535, well_floor_z + 0.070),
-        (0.535, well_floor_z + 0.018),
-    ]
-    add_revolved_profile(
-        bm_inset,
-        telemetry_ring_profile,
-        segments=RADIAL_SEGMENTS,
-        closed_loop=True,
-    )
-
-    # 4 internal bus bridge spokes inside the telemetry bay
-    for deg in (0.0, 90.0, 180.0, 270.0):
-        theta = math.radians(deg)
-        r_mid = 0.525
-        add_beveled_box(
-            bm_inset,
-            size=(0.39, 0.056, 0.030),
-            location=(r_mid * math.cos(theta), r_mid * math.sin(theta), well_floor_z + 0.015),
-            rot_z=theta,
-            bevel=0.004,
-        )
-
-    # 4 sculpted flanged I/O connector sockets (hollow recessed bore + center contact pin)
-    socket_profile = [
-        (0.0, 1.12),
-        (0.114, 1.12),
-        (0.114, 1.210),
-        (0.098, 1.218),
-        (0.098, 1.252),
-        (0.112, 1.262),
-        (0.112, 1.325),
-        (0.098, 1.345),
-        (0.072, 1.345),
-        (0.064, 1.335),
-        # Recessed inner socket cavity with precision center pin
-        (0.064, 1.272),
-        (0.028, 1.272),
-        (0.028, 1.320),
-        (0.020, 1.328),
-        (0.0, 1.328),
-    ]
-    for mat in port_axes:
-        add_revolved_profile(
-            bm_inset,
-            socket_profile,
-            segments=PORT_SEGMENTS,
-            closed_loop=False,
-            axis_matrix=mat,
-        )
-
-    # 4 subtle machined corner alignment pads on the top deck
-    for sx in (-1.0, 1.0):
-        for sy in (-1.0, 1.0):
-            add_beveled_box(
-                bm_inset,
-                size=(0.14, 0.14, 0.016),
-                location=(sx * 0.82, sy * 0.82, hh + 0.006),
-                rot_z=0.0,
-                bevel=0.004,
-            )
-
-    inset_obj = finalize_bmesh_to_object(bm_inset, "api_inset", collection)
-
-    # ------------------------------------------------------------------
-    # 3. api_accent: perimeter waist belt, inner telemetry glow ring,
-    #    4 port collar rings, and 4 cardinal top bus trace inlays
-    # ------------------------------------------------------------------
-    bm_accent = bmesh.new()
-
-    # Continuous rounded-square perimeter waist inlay nestled in the groove
-    add_rounded_frame_band(
-        bm_accent,
-        outer_w=w - 0.008,
-        outer_d=w - 0.008,
-        outer_r=corner_r - 0.004,
-        wall_thickness=0.034,
-        height=0.028,
-        z_center=0.0,
-        bevel=0.004,
-    )
-
-    # Concentric glowing telemetry ring between core and outer bearing ring
-    core_accent_profile = [
-        (0.415, well_floor_z + 0.004),
-        (0.470, well_floor_z + 0.004),
-        (0.476, well_floor_z + 0.010),
-        (0.476, well_floor_z + 0.044),
-        (0.468, well_floor_z + 0.052),
-        (0.422, well_floor_z + 0.052),
-        (0.415, well_floor_z + 0.044),
-    ]
-    add_revolved_profile(
-        bm_accent,
-        core_accent_profile,
-        segments=RADIAL_SEGMENTS,
-        closed_loop=True,
-    )
-
-    # 4 cardinal glowing collar bands seated in the neck groove of each I/O port
-    port_accent_profile = [
-        (0.099, 1.220),
-        (0.114, 1.220),
-        (0.117, 1.225),
-        (0.117, 1.245),
-        (0.114, 1.250),
-        (0.099, 1.250),
-    ]
-    for mat in port_axes:
-        add_revolved_profile(
-            bm_accent,
-            port_accent_profile,
-            segments=PORT_SEGMENTS,
-            closed_loop=True,
-            axis_matrix=mat,
-        )
-
-    # 4 slender top bus trace channels linking the circular bay to the 4 cardinal edges
-    for deg in (0.0, 90.0, 180.0, 270.0):
-        theta = math.radians(deg)
-        r_mid = 0.915
-        add_beveled_box(
-            bm_accent,
-            size=(0.31, 0.026, 0.012),
-            location=(r_mid * math.cos(theta), r_mid * math.sin(theta), hh + 0.004),
-            rot_z=theta,
-            bevel=0.002,
-        )
-
-    accent_obj = finalize_bmesh_to_object(bm_accent, "api_accent", collection)
-    return [body_obj, inset_obj, accent_obj]
+    rim = 0.21
+    for x, y in ((-1.4, 0.88), (1.4, 0.88), (-1.4, -0.88), (1.4, -0.88), (0.3, 0.92), (0.3, -0.92)):
+        screw(layer, x, y, rim - 0.008, 0.05)
+    layer.slab("black", (0.9, 0.05, 0.16), (-0.6, -1.0, -0.13), corner=0.01, bevel=0.005)
+    for i in range(15):
+        layer.slab("gold", (0.026, 0.008, 0.08), (-0.95 + i * 0.05, -1.027, -0.09), bevel=0)
+    return layer.objects()
 
 
-# ----------------------------------------------------------------------
-# Layer 0 (Top): Interface — chamfered bezel frame & floating bento panes
-# ----------------------------------------------------------------------
-def build_interface_layer() -> list[bpy.types.Object]:
-    """
-    Build Layer 0 (Interface — top) in Blender Z-up coordinates.
-
-    Envelope matches spec (2.60 x 2.60 x 0.16 thin rounded bezel plate +
-    3 stepped architectural bento glass panes: sidebar, main, detail).
-    Note Y_blender = -Z_three so main sits back-right and detail front-right.
-    """
-    collection = bpy.data.collections.new("Layer_Interface")
-    bpy.context.scene.collection.children.link(collection)
-
-    w = 2.60
-    corner_r = 0.24
-    hh = 0.08  # 0.16 thick frame
-    tray_w = 2.28
-    tray_r = 0.14
-    tray_floor_z = hh - 0.026  # 0.054
-
-    # Three bento panes matching the spec layout (Blender Y = -Three.js Z)
-    panes = [
-        # (name, width, depth, height, x, y_blender)
-        ("sidebar", 0.62, 2.02, 0.068, -0.74, 0.0),
-        ("main", 1.34, 1.18, 0.068, 0.36, 0.42),
-        ("detail", 1.34, 0.68, 0.068, 0.36, -0.67),
-    ]
-
-    # ------------------------------------------------------------------
-    # 1. interface_body: chamfered display frame with sunken viewport tray
-    #    + 3 floating stepped glass bento panes
-    # ------------------------------------------------------------------
-    bm_body = bmesh.new()
-
-    def outer_ring(inset: float, z: float) -> list[Point3D]:
-        pts = sample_rounded_rect_ring(
-            w - inset * 2.0,
-            w - inset * 2.0,
-            max(0.02, corner_r - inset),
-        )
-        return lift_ring(pts, z)
-
-    def tray_ring(expand: float, z: float) -> list[Point3D]:
-        pts = sample_rounded_rect_ring(
-            tray_w + expand * 2.0,
-            tray_w + expand * 2.0,
-            max(0.02, tray_r + expand),
-        )
-        return lift_ring(pts, z)
-
-    frame_rings: list[Point3D | list[Point3D]] = [
-        # Underside clean bevel
-        (0.0, 0.0, -hh + 0.008),
-        tray_ring(-0.04, -hh + 0.008),
-        tray_ring(0.0, -hh),
-        # Lower 2-step machined chamfer
-        outer_ring(0.040, -hh),
-        outer_ring(0.015, -hh + 0.011),
-        outer_ring(0.0, -hh + 0.028),
-        # Delicate thin waist channel matching Data & API
-        outer_ring(0.0, -0.012),
-        outer_ring(0.006, -0.012),
-        outer_ring(0.030, -0.010),
-        outer_ring(0.030, 0.010),
-        outer_ring(0.006, 0.012),
-        outer_ring(0.0, 0.012),
-        # Upper 2-step machined bezel chamfer
-        outer_ring(0.0, hh - 0.028),
-        outer_ring(0.015, hh - 0.011),
-        outer_ring(0.040, hh),
-        # Sunken viewport tray bezel lip and floor
-        tray_ring(0.022, hh),
-        tray_ring(0.006, hh - 0.008),
-        tray_ring(0.0, tray_floor_z),
-        (0.0, 0.0, tray_floor_z),
-    ]
-    add_lofted_rings(bm_body, frame_rings, closed_loop=False)
-
-    # 3 stepped frosted-glass bento panes floating gently above recessed plinths
-    pane_float_gap = 0.020
-    for _name, pw, pd, ph, px, py in panes:
-        pane_center_z = tray_floor_z + pane_float_gap + ph / 2.0
-        add_rounded_slab(
-            bm_body,
-            width=pw,
-            depth=pd,
-            height=ph,
-            corner_radius=0.085,
-            location=(px, py, pane_center_z),
-            bevel=0.014,
-            corner_segments=6,
-            edge_subdivisions=2,
-        )
-
-    body_obj = finalize_bmesh_to_object(bm_body, "interface_body", collection)
-
-    # ------------------------------------------------------------------
-    # 2. interface_inset: recessed shadow-gap plinths beneath each pane,
-    #    subtle tactile machined viewport bars, and 4 corner bezel pins
-    # ------------------------------------------------------------------
-    bm_inset = bmesh.new()
-
-    plinth_h = pane_float_gap + 0.008
-    for _name, pw, pd, _ph, px, py in panes:
-        add_rounded_slab(
-            bm_inset,
-            width=pw - 0.10,
-            depth=pd - 0.10,
-            height=plinth_h,
-            corner_radius=0.055,
-            location=(px, py, tray_floor_z + plinth_h / 2.0 - 0.004),
-            bevel=0.004,
-            corner_segments=5,
-            edge_subdivisions=1,
-        )
-
-    # Subtle abstract machined layout bars recessed cleanly atop sidebar & main panes
-    pane_top_z = tray_floor_z + pane_float_gap + 0.068
-    # Sidebar: 3 quiet horizontal machined rhythm bars
-    for bar_y in (0.64, 0.44, 0.24):
-        add_beveled_box(
-            bm_inset,
-            size=(0.36, 0.044, 0.010),
-            location=(-0.74, bar_y, pane_top_z + 0.004),
-            bevel=0.002,
-        )
-    # Main pane: clean header bar rail along its top edge
-    add_beveled_box(
-        bm_inset,
-        size=(0.82, 0.048, 0.010),
-        location=(0.18, 0.80, pane_top_z + 0.004),
-        bevel=0.002,
-    )
-
-    # 4 precision corner bezel pins
-    for sx in (-1.0, 1.0):
-        for sy in (-1.0, 1.0):
-            add_revolved_profile(
-                bm_inset,
-                [
-                    (0.0, hh - 0.004),
-                    (0.024, hh - 0.004),
-                    (0.024, hh + 0.005),
-                    (0.018, hh + 0.008),
-                    (0.0, hh + 0.008),
-                ],
-                segments=SPACER_SEGMENTS,
-                center_xy=(sx * 1.158, sy * 1.158),
-                closed_loop=False,
-            )
-
-    inset_obj = finalize_bmesh_to_object(bm_inset, "interface_inset", collection)
-
-    # ------------------------------------------------------------------
-    # 3. interface_accent: perimeter waist belt, inner viewport bezel trim,
-    #    and subtle active-pane undercut light guide under `main`
-    # ------------------------------------------------------------------
-    bm_accent = bmesh.new()
-
-    # Thin continuous rounded-square perimeter waist belt
-    add_rounded_frame_band(
-        bm_accent,
-        outer_w=w - 0.008,
-        outer_d=w - 0.008,
-        outer_r=corner_r - 0.004,
-        wall_thickness=0.026,
-        height=0.016,
-        z_center=0.0,
-        bevel=0.003,
-    )
-
-    # Crisp recessed inner bezel accent frame lining the sunken viewport tray
-    add_rounded_frame_band(
-        bm_accent,
-        outer_w=tray_w + 0.002,
-        outer_d=tray_w + 0.002,
-        outer_r=tray_r + 0.001,
-        wall_thickness=0.018,
-        height=0.014,
-        z_center=tray_floor_z + 0.009,
-        bevel=0.002,
-    )
-
-    # Subtle glowing undercut collar framing the active `main` bento pane
-    add_rounded_frame_band(
-        bm_accent,
-        outer_w=1.34 - 0.04,
-        outer_d=1.18 - 0.04,
-        outer_r=0.070,
-        wall_thickness=0.022,
-        height=0.012,
-        z_center=tray_floor_z + 0.011,
-        bevel=0.002,
-        corner_segments=6,
-        edge_subdivisions=2,
-        center_xy=(0.36, 0.42),
-    )
-
-    accent_obj = finalize_bmesh_to_object(bm_accent, "interface_accent", collection)
-    return [body_obj, inset_obj, accent_obj]
-
-
-def export_objects_to_glb(
-    objects: Iterable[bpy.types.Object],
-    filepath: str,
-) -> None:
+def export_glb(objects, filepath):
     os.makedirs(os.path.dirname(os.path.abspath(filepath)), exist_ok=True)
     bpy.ops.object.select_all(action="DESELECT")
-    obj_list = list(objects)
-    for obj in obj_list:
+    for obj in objects:
         obj.select_set(True)
-    if obj_list:
-        bpy.context.view_layer.objects.active = obj_list[0]
-
+    bpy.context.view_layer.objects.active = objects[0]
     bpy.ops.export_scene.gltf(
         filepath=filepath,
         export_format="GLB",
@@ -1049,66 +360,22 @@ def export_objects_to_glb(
         export_yup=True,
         export_apply=True,
         export_normals=True,
-        export_texcoords=False,
+        export_texcoords=True,
         export_materials="NONE",
         export_draco_mesh_compression_enable=False,
     )
+    tris = sum(len(p.vertices) - 2 for o in objects for p in o.data.polygons)
+    print(f"Exported {filepath}: {os.path.getsize(filepath) / 1024:.1f} KB, {len(objects)} meshes, {tris} tris")
 
 
-def print_mesh_stats(objects: Sequence[bpy.types.Object], filepath: str) -> None:
-    total_verts = 0
-    total_tris = 0
-    min_co = Vector((float("inf"), float("inf"), float("inf")))
-    max_co = Vector((float("-inf"), float("-inf"), float("-inf")))
-
-    for obj in objects:
-        mesh = obj.data
-        verts = len(mesh.vertices)
-        tris = len(mesh.polygons)
-        total_verts += verts
-        total_tris += tris
-        for corner in obj.bound_box:
-            w = obj.matrix_world @ Vector(corner)
-            min_co.x = min(min_co.x, w.x)
-            min_co.y = min(min_co.y, w.y)
-            min_co.z = min(min_co.z, w.z)
-            max_co.x = max(max_co.x, w.x)
-            max_co.y = max(max_co.y, w.y)
-            max_co.z = max(max_co.z, w.z)
-        print(f"  mesh {obj.name}: {verts} verts, {tris} tris")
-
-    size = max_co - min_co
-    file_bytes = os.path.getsize(filepath) if os.path.exists(filepath) else 0
-    print(
-        f"Exported {filepath}: {file_bytes:,} bytes ({file_bytes / 1024:.1f} KB) | "
-        f"total {total_verts} verts, {total_tris} tris | "
-        f"Blender Z-up bounds: ({size.x:.3f}, {size.y:.3f}, {size.z:.3f})"
-    )
-
-
-def main() -> None:
+def main():
     args = parse_args(sys.argv)
-    clear_scene()
-
-    builders = {
-        "data": (build_data_layer, "stack-data.glb"),
-        "api": (build_api_layer, "stack-api.glb"),
-        "interface": (build_interface_layer, "stack-interface.glb"),
-    }
-
-    layers = ("data", "api", "interface") if args.layer == "all" else (args.layer,)
-    for layer_name in layers:
-        builder, filename = builders[layer_name]
-        objs = builder()
-        out_path = os.path.join(args.out_dir, filename)
-        export_objects_to_glb(objs, out_path)
-        print_mesh_stats(objs, out_path)
-
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    builders = {"data": build_data, "api": build_api, "interface": build_interface}
+    for name in builders if args.layer == "all" else (args.layer,):
+        export_glb(builders[name](), os.path.join(args.out_dir, f"stack-{name}.glb"))
     if args.save_blend:
-        blend_path = os.path.abspath(args.save_blend)
-        os.makedirs(os.path.dirname(blend_path), exist_ok=True)
-        bpy.ops.wm.save_as_mainfile(filepath=blend_path)
-        print(f"Saved blend file to {blend_path}")
+        bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(args.save_blend))
 
 
 if __name__ == "__main__":

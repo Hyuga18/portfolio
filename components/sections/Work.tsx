@@ -1,17 +1,11 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Reveal } from "@/components/Reveal";
-import {
-  PROJECTS,
-  getProject,
-  isCaseStudy,
-  listProjects,
-} from "@/content/projects";
+import { PROJECTS, getProject, isCaseStudy } from "@/content/projects";
 
 export function Work() {
   // Featured panels stay visible in production with live screenshots; getProject() gates draft case-study links in production.
   const featured = PROJECTS.filter(isCaseStudy);
-  const other = listProjects().filter((project) => !project.caseStudy);
 
   return (
     <section
@@ -122,57 +116,6 @@ export function Work() {
               );
             })}
           </div>
-        )}
-
-        {other.length > 0 && (
-          <Reveal delay={1}>
-            <ul
-              aria-label="More projects"
-              className={`border-b border-ink/15 ${featured.length > 0 ? "mt-16 sm:mt-24" : "mt-12"}`}
-            >
-              {other.map((project) => {
-                const headingId = `project-${project.slug}`;
-
-                return (
-                  <li
-                    key={project.slug}
-                    className="grid gap-3 border-t border-ink/15 py-7 sm:py-8 lg:grid-cols-12 lg:items-baseline lg:gap-8"
-                  >
-                    <div className="lg:col-span-4">
-                      <h3 id={headingId} className="type-subhead text-ink">
-                        {project.name}
-                      </h3>
-                      <p className="mt-1 text-base text-muted">
-                        {project.dates}
-                      </p>
-                    </div>
-
-                    <div className="space-y-2 lg:col-span-8">
-                      <p className="max-w-prose text-lg leading-[1.5] text-ink">
-                        {project.summary}
-                      </p>
-                      <p className="max-w-prose text-base text-muted">
-                        {project.role} · {project.team} · {project.stack.join(", ")}
-                      </p>
-                      {project.repo && (
-                        <div className="pt-1">
-                          <a
-                            href={project.repo}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            aria-describedby={headingId}
-                            className="link-action"
-                          >
-                            View source
-                          </a>
-                        </div>
-                      )}
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          </Reveal>
         )}
       </div>
     </section>

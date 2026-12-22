@@ -2,6 +2,8 @@
 
 Date: 2026-11-15 · Owner: Meinard Ga · Status: draft for approval
 
+> Superseded in part 2026-12-22 (v0.16.0): the Stack is no longer in the hero and has no opening animation. It has its own section; see README, "How it fits together".
+
 Sources: vault note `10 Projects/Portfolio` (decisions from 2026-11-14 and 2026-11-15), CV `~/Documents/PDF/Meinard_Ga_Resume.pdf` (2026-11-11), look mockups https://claude.ai/artifact/LKJb2TDBzWQRyg8LgvkbJ9 (direction C) and hero mockup https://claude.ai/artifact/MCaZo8VqzwXu2vZWGkRjUk.
 
 ## 1. Intent

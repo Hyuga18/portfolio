@@ -1,5 +1,3 @@
-export const OPENING_KEY = "opening";
-
 export type StillEnv = {
   reducedMotion: boolean;
   webgl: boolean;
@@ -52,21 +50,4 @@ export function createFpsProbe(durationMs = 2000, minFps = 30): FpsProbe {
       return result;
     },
   };
-}
-
-export function shouldPlayOpening(
-  storage: Pick<Storage, "getItem" | "setItem"> | null,
-): boolean {
-  if (!storage) {
-    return true;
-  }
-  try {
-    if (storage.getItem(OPENING_KEY) === "1") {
-      return false;
-    }
-    storage.setItem(OPENING_KEY, "1");
-    return true;
-  } catch {
-    return true;
-  }
 }
