@@ -52,7 +52,15 @@ test.describe("home page structure and links", () => {
     expect(cvResponse.headers()["x-content-type-options"]).toBe("nosniff");
     expect(cvResponse.headers()["x-frame-options"]).toBe("DENY");
 
-    for (const id of ["work", "experience", "about", "education", "contact"]) {
+    for (const id of [
+      "stack",
+      "work",
+      "experience",
+      "more-projects",
+      "about",
+      "education",
+      "contact",
+    ]) {
       const h2 = page.locator(`#${id} h2`);
       await expect(h2).toHaveCount(1);
       await expect(h2).toBeVisible();

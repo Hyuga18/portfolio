@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import * as projectsModule from "@/content/projects";
+import { MoreProjects } from "./MoreProjects";
 import { Work } from "./Work";
 
 describe("Work section", () => {
@@ -20,12 +21,6 @@ describe("Work section", () => {
     ).toBeDefined();
     expect(
       screen.getByRole("heading", { level: 3, name: "Brewscout" }),
-    ).toBeDefined();
-    expect(
-      screen.getByRole("heading", { level: 3, name: "CSC L.I.V.E." }),
-    ).toBeDefined();
-    expect(
-      screen.getByRole("heading", { level: 3, name: "AI Detector Paper" }),
     ).toBeDefined();
 
     expect(screen.getAllByRole("img")).toHaveLength(2);
@@ -55,21 +50,6 @@ describe("Work section", () => {
       expect(link.getAttribute("rel")).toContain("noopener");
       expect(link.getAttribute("aria-describedby")).toMatch(/^project-/);
     }
-
-    const sourceLinks = screen.getAllByRole("link", { name: "View source" });
-    expect(
-      sourceLinks.map((link) => [
-        link.getAttribute("href"),
-        link.getAttribute("aria-describedby"),
-      ]),
-    ).toEqual([
-      ["https://github.com/Hyuga18/ai-detector-paper", "project-ai-detector-paper"],
-      ["https://github.com/Hyuga18/moonsever", "project-moonsever"],
-      ["https://github.com/Hyuga18/vaultboard", "project-vaultboard"],
-    ]);
-    for (const link of sourceLinks) {
-      expect(link.getAttribute("rel")).toContain("noopener");
-    }
   });
 
   it("keeps featured screenshots and live links visible when a case study is hidden as a draft", () => {
@@ -91,11 +71,43 @@ describe("Work section", () => {
     expect(
       screen.getAllByRole("link", { name: "Open the live site" }),
     ).toHaveLength(2);
+  });
+});
+
+describe("More projects section", () => {
+  afterEach(() => {
+    cleanup();
+  });
+
+  it("lists the smaller projects as text with safe source links", () => {
+    render(<MoreProjects />);
+
     expect(
-      screen.getByRole("heading", { level: 3, name: "CSC L.I.V.E." }),
+      screen.getByRole("heading", { level: 2, name: "More projects" }),
     ).toBeDefined();
     expect(
-      screen.getByRole("heading", { level: 3, name: "AI Detector Paper" }),
-    ).toBeDefined();
+      screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent),
+    ).toEqual([
+      "CSC L.I.V.E.",
+      "AI Detector Paper",
+      "Moonsever: Last Light",
+      "VaultBoard",
+    ]);
+    expect(screen.queryAllByRole("img")).toHaveLength(0);
+
+    const sourceLinks = screen.getAllByRole("link", { name: "View source" });
+    expect(
+      sourceLinks.map((link) => [
+        link.getAttribute("href"),
+        link.getAttribute("aria-describedby"),
+      ]),
+    ).toEqual([
+      ["https://github.com/Hyuga18/ai-detector-paper", "project-ai-detector-paper"],
+      ["https://github.com/Hyuga18/moonsever", "project-moonsever"],
+      ["https://github.com/Hyuga18/vaultboard", "project-vaultboard"],
+    ]);
+    for (const link of sourceLinks) {
+      expect(link.getAttribute("rel")).toContain("noopener");
+    }
   });
 });

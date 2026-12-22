@@ -43,7 +43,7 @@ export const PROJECTS: readonly Project[] = [
     slug: "aniugnay",
     name: "AniUgnay",
     summary:
-      "Farm-to-buyer marketplace for Cavite with listings, cart and checkout, online payments, price forecasting, an order assistant, and an admin console.",
+      "Farm-to-buyer marketplace for Cavite with listings, cart and checkout, online payments in test mode, price forecasting, an order assistant, and an admin console.",
     role: "Lead developer and team lead",
     team: "Four-student capstone",
     stack: ["Next.js", "React", "TypeScript", "Supabase", "Tailwind CSS"],
@@ -63,7 +63,7 @@ export const PROJECTS: readonly Project[] = [
     slug: "brewscout",
     name: "Brewscout",
     summary:
-      "Installable web app for independent cafés in Cavite with a synchronized map, filters, and 50 hand-verified cafés.",
+      "Installable web app for independent cafés in Cavite, with a synchronized map, filters, and 50 hand-checked listings that say when a detail is not verified yet.",
     role: "Full-stack developer",
     team: "Solo project",
     stack: [

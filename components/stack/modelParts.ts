@@ -1,7 +1,31 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
-export type StackPartRole = "body" | "inset" | "accent";
+/** Mesh names end in their material, e.g. "api_gold" (see scripts/blender/build_stack.py). */
+export const STACK_PART_ROLES = [
+  "aluminium",
+  "steel",
+  "casting",
+  "platter",
+  "spreader",
+  "copper",
+  "gold",
+  "tin",
+  "glass",
+  "screen",
+  "lens",
+  "pcb",
+  "board",
+  "substrate",
+  "chip",
+  "chipmark",
+  "ferrite",
+  "ceramic",
+  "flex",
+  "black",
+] as const;
+
+export type StackPartRole = (typeof STACK_PART_ROLES)[number];
 
 export type StackModelPart = {
   name: string;
@@ -25,14 +49,8 @@ export type StackLayerModels = {
 };
 
 export function classifyPartRole(name: string): StackPartRole {
-  const normalized = name.trim().toLowerCase();
-  if (normalized.endsWith("_accent")) {
-    return "accent";
-  }
-  if (normalized.endsWith("_inset")) {
-    return "inset";
-  }
-  return "body";
+  const suffix = name.trim().toLowerCase().split("_").at(-1);
+  return STACK_PART_ROLES.find((role) => role === suffix) ?? "black";
 }
 
 export function extractModelParts(root: THREE.Object3D): StackModelPart[] {

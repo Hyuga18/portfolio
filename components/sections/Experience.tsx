@@ -1,11 +1,6 @@
 import Image from "next/image";
 import { Reveal } from "@/components/Reveal";
 
-const TICKETO_FACTS = [
-  { value: "4s → 0", label: "backlog freeze removed" },
-  { value: "~50×", label: "fewer database calls on CSV import" },
-] as const;
-
 const PRODUCTS = [
   {
     name: "Ticketo",
@@ -82,12 +77,8 @@ export function Experience() {
 
         <Reveal delay={1} className="mt-10 lg:mt-14">
           <p className="type-subhead max-w-[46rem] font-semibold text-ink">
-            <b className="font-extrabold text-accent">
-              290+ merged pull requests
-            </b>{" "}
-            across three internal products used by{" "}
-            <b className="font-extrabold text-accent">100+ employees</b>, from
-            the database up to the last interaction.
+            I work on three internal products, from the database up to the last
+            interaction.
           </p>
         </Reveal>
 
@@ -110,21 +101,6 @@ export function Experience() {
             <p className="max-w-prose text-base leading-[1.55] text-ink">
               {ticketo.body}
             </p>
-            <dl className="border-t border-ink/15">
-              {TICKETO_FACTS.map((fact) => (
-                <div
-                  key={fact.label}
-                  className="grid grid-cols-[6.5rem_1fr] items-baseline gap-4 border-b border-ink/15 py-3"
-                >
-                  <dt className="type-subhead whitespace-nowrap tabular-nums text-ink">
-                    {fact.value}
-                  </dt>
-                  <dd className="text-base leading-[1.4] text-muted">
-                    {fact.label}
-                  </dd>
-                </div>
-              ))}
-            </dl>
           </Reveal>
         </article>
 

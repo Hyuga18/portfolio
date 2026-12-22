@@ -4,7 +4,6 @@ import {
   Component,
   useCallback,
   useEffect,
-  useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
@@ -14,21 +13,18 @@ import dynamic from "next/dynamic";
 import Image from "next/image";
 import type { ResolvedTheme } from "@/lib/theme";
 import { shouldUseStill } from "@/components/stack/capability";
-import { OPENING } from "@/components/stack/motion";
+import type { StackLayerIndex } from "@/components/stack/motion";
 
 const STACK_ARIA_LABEL =
   "The Stack: three layers, interface on top, API in the middle, data at the base.";
 
-const HeroStackCanvas = dynamic(() => import("./HeroStackCanvas"), {
+const StackCanvas = dynamic(() => import("./StackCanvas"), {
   ssr: false,
 });
 
-export type HeroStackProps = {
-  openingT?: number;
-  opening?: number;
-  openingActive?: boolean;
-  onReady?: () => void;
-  onUseStill?: () => void;
+export type StackViewProps = {
+  activeLayer?: StackLayerIndex | null;
+  onLayerHover?: (layer: StackLayerIndex | null) => void;
 };
 
 type ErrorBoundaryProps = {
@@ -135,13 +131,10 @@ function subscribeReducedMotion(listener: () => void): () => void {
 
 let cachedWebGLSupport: boolean | null = null;
 
-export function HeroStack({
-  openingT = OPENING.desktop,
-  opening = OPENING.desktop,
-  openingActive = false,
-  onReady,
-  onUseStill,
-}: HeroStackProps) {
+export function StackView({
+  activeLayer = null,
+  onLayerHover,
+}: StackViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const theme = useSyncExternalStore(
     subscribeDocumentTheme,
@@ -157,29 +150,20 @@ export function HeroStack({
   const [forcedStill, setForcedStill] = useState(false);
   const [canvasReady, setCanvasReady] = useState(false);
   const [mountCanvas, setMountCanvas] = useState(false);
-  const [inView, setInView] = useState(true);
+  // `near` starts the 3D download shortly before the section arrives, `visible` runs the
+  // render loop, and `inView` separates the layers once enough of the model is on screen.
+  const [near, setNear] = useState(false);
+  const [visible, setVisible] = useState(false);
+  const [inView, setInView] = useState(false);
   const [tabVisible, setTabVisible] = useState(true);
-  const onUseStillRef = useRef(onUseStill);
-
-  useLayoutEffect(() => {
-    onUseStillRef.current = onUseStill;
-  }, [onUseStill]);
 
   useEffect(() => {
-    if (reducedMotion || forcedStill) {
-      if (reducedMotion) {
-        onUseStillRef.current?.();
-      }
+    if (!near || reducedMotion || forcedStill) {
       return;
     }
 
     const deviceMemory = (navigator as Navigator & { deviceMemory?: number })
       .deviceMemory;
-    if (deviceMemory !== undefined && deviceMemory <= 2) {
-      onUseStillRef.current?.();
-      return;
-    }
-
     if (cachedWebGLSupport === null) {
       cachedWebGLSupport = detectWebGL();
     }
@@ -191,12 +175,6 @@ export function HeroStack({
         deviceMemory,
       })
     ) {
-      onUseStillRef.current?.();
-      return;
-    }
-
-    if (typeof requestAnimationFrame !== "function") {
-      onUseStillRef.current?.();
       return;
     }
 
@@ -207,24 +185,38 @@ export function HeroStack({
       setMountCanvas(false);
       setCanvasReady(false);
     };
-  }, [reducedMotion, forcedStill]);
+  }, [near, reducedMotion, forcedStill]);
 
   useEffect(() => {
     const el = containerRef.current;
     if (!el || typeof IntersectionObserver === "undefined") {
       return;
     }
-    const observer = new IntersectionObserver(
+    const nearObserver = new IntersectionObserver(
       (entries) => {
-        const entry = entries[0];
-        if (entry) {
-          setInView(entry.isIntersecting);
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setNear(true);
+          nearObserver.disconnect();
         }
       },
-      { threshold: 0 },
+      { rootMargin: "300px 0px" },
     );
-    observer.observe(el);
-    return () => observer.disconnect();
+    const viewObserver = new IntersectionObserver(
+      (entries) => {
+        const entry = entries.at(-1);
+        if (entry) {
+          setVisible(entry.isIntersecting);
+          setInView(entry.intersectionRatio >= 0.25);
+        }
+      },
+      { threshold: [0, 0.25] },
+    );
+    nearObserver.observe(el);
+    viewObserver.observe(el);
+    return () => {
+      nearObserver.disconnect();
+      viewObserver.disconnect();
+    };
   }, []);
 
   useEffect(() => {
@@ -245,18 +237,16 @@ export function HeroStack({
     setForcedStill(true);
     setMountCanvas(false);
     setCanvasReady(false);
-    onUseStill?.();
-  }, [onUseStill]);
+    // The canvas is going away, so it can no longer report the pointer leaving a layer.
+    onLayerHover?.(null);
+  }, [onLayerHover]);
 
-  const handleReady = useCallback(() => {
-    setCanvasReady(true);
-    onReady?.();
-  }, [onReady]);
+  const handleReady = useCallback(() => setCanvasReady(true), []);
 
   const showCanvas = !reducedMotion && !forcedStill && mountCanvas;
   const showStill = !showCanvas || !canvasReady;
-  const hideStill = openingActive && !reducedMotion && !forcedStill;
-  const active = showCanvas && inView && tabVisible;
+  // Keep rendering until the first models are on screen, so a quick scroll past never leaves it blank.
+  const active = showCanvas && (visible || !canvasReady) && tabVisible;
   const stillSrc =
     theme === "dark" ? "/stack-still-dark.png" : "/stack-still-light.png";
 
@@ -268,13 +258,8 @@ export function HeroStack({
           alt={STACK_ARIA_LABEL}
           width={1200}
           height={900}
-          sizes="(min-width: 1024px) 50rem, 125vw"
-          data-opening-still=""
-          className={
-            hideStill
-              ? "h-full w-full object-contain opacity-0"
-              : "h-full w-full object-contain"
-          }
+          sizes="(min-width: 1024px) 54rem, 145vw"
+          className="h-full w-full object-cover"
         />
       )}
 
@@ -288,11 +273,12 @@ export function HeroStack({
           }
         >
           <StackErrorBoundary onError={handleFallback}>
-            <HeroStackCanvas
+            <StackCanvas
               ariaLabel={STACK_ARIA_LABEL}
               theme={theme}
-              openingT={openingT}
-              opening={opening}
+              open={inView}
+              activeLayer={activeLayer}
+              onLayerHover={onLayerHover}
               reducedMotion={reducedMotion}
               active={active}
               onSlowFps={handleFallback}

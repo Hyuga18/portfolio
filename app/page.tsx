@@ -6,6 +6,8 @@ import { Contact } from "@/components/sections/Contact";
 import { Education } from "@/components/sections/Education";
 import { Experience } from "@/components/sections/Experience";
 import { Footer } from "@/components/sections/Footer";
+import { MoreProjects } from "@/components/sections/MoreProjects";
+import { Stack } from "@/components/sections/Stack";
 import { Work } from "@/components/sections/Work";
 
 export const metadata: Metadata = {
@@ -28,8 +30,10 @@ export default function Home() {
 
       <main id="main-content" className="flex-1">
         <Hero />
+        <Stack />
         <Work />
         <Experience />
+        <MoreProjects />
         <About />
         <Education />
         <Contact />

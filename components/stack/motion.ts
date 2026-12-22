@@ -1,52 +1,28 @@
-export const OPENING = {
-  desktop: 2.0,
-  mobile: 1.2,
-} as const;
-
 export const SPIN_RAD_PER_S = (2 * Math.PI) / 90;
 
-export const LAYER_DROP_HEIGHT = 3.2;
-
+/** 0 = interface (top), 1 = API (middle), 2 = data (base). */
 export type StackLayerIndex = 0 | 1 | 2;
 
-const LAYER_STAGGER_FRACTION = 0.11;
-const LAYER_DURATION_FRACTION = 0.35;
-const PHOTO_DURATION_FRACTION = 0.3;
+export const OPEN_GAP = 0.14;
+export const ACTIVE_GAP = 0.22;
 
-function clamp01(value: number): number {
-  if (value <= 0) return 0;
-  if (value >= 1) return 1;
-  return value;
-}
-
-function easeOutCubic(value: number): number {
-  const clamped = clamp01(value);
-  return 1 - Math.pow(1 - clamped, 3);
-}
-
-function segmentProgress(t: number, start: number, duration: number): number {
-  return easeOutCubic((t - start) / duration);
-}
-
-export function layerDrop(
-  t: number,
+/**
+ * Extra height for a layer. At rest (`open` false) the model matches the still image;
+ * once open, the layers separate, and the ones around the active layer move further away.
+ */
+export function layerOffset(
   layer: StackLayerIndex,
-  total: number,
+  open: boolean,
+  active: StackLayerIndex | null,
 ): number {
-  if (total <= 0) {
-    return t >= 0 ? 1 : 0;
+  if (!open) {
+    return 0;
   }
-  const order = 2 - layer;
-  const start = order * total * LAYER_STAGGER_FRACTION;
-  const duration = total * LAYER_DURATION_FRACTION;
-  return segmentProgress(t, start, duration);
-}
-
-export function photoProgress(t: number, total: number): number {
-  if (total <= 0) {
-    return t >= 0 ? 1 : 0;
+  const offset = (1 - layer) * OPEN_GAP;
+  if (active === null || layer === active) {
+    return offset;
   }
-  return segmentProgress(t, 0, total * PHOTO_DURATION_FRACTION);
+  return offset + (layer < active ? ACTIVE_GAP : -ACTIVE_GAP);
 }
 
 export function damp(

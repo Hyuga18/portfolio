@@ -1,7 +1,6 @@
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import { chromium } from "@playwright/test";
-import { OPENING_KEY } from "../components/stack/capability";
 import { PROJECTS, isCaseStudy } from "../content/projects";
 
 const BASE_URL = (
@@ -76,17 +75,12 @@ async function main() {
         viewport: { width: 1200, height: 630 },
         colorScheme: "light",
       });
-      await ogContext.addInitScript((openingKey) => {
-        try {
-          window.sessionStorage.setItem(openingKey, "1");
-        } catch {
-          // ignore storage restrictions
-        }
-      }, OPENING_KEY);
       const ogPage = await ogContext.newPage();
       await ogPage.goto(`${BASE_URL}/`, { waitUntil: "networkidle" });
+      // The share card is the hero on its own: no nav, vertically centred.
       await ogPage.addStyleTag({
-        content: "nextjs-portal { display: none !important; }",
+        content:
+          "nextjs-portal, header { display: none !important; } main { padding-top: 24px; }",
       });
       await ogPage.evaluate(() => document.fonts.ready);
       await ogPage.waitForTimeout(500);

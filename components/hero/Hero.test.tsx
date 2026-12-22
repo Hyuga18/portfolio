@@ -5,10 +5,6 @@ import { Hero } from "./Hero";
 describe("Hero", () => {
   afterEach(() => {
     cleanup();
-    window.sessionStorage.clear();
-    delete document.documentElement.dataset.opening;
-    delete document.documentElement.dataset.openingSkipped;
-    document.documentElement.className = "";
   });
 
   it("renders the Poster heading, portrait, intro copy, and primary actions", () => {
@@ -34,11 +30,10 @@ describe("Hero", () => {
     ]) {
       expect(screen.getByText(credit)).toBeDefined();
     }
-    expect(
-      screen.getByText(
-        "React and Next.js in front, NestJS and Postgres behind.",
-      ),
-    ).toBeDefined();
+    const proof = screen.getByText("290+ merged pull requests").closest("p");
+    expect(proof?.textContent).toBe(
+      "290+ merged pull requests across three internal products used by 100+ employees. React and Next.js in front, NestJS and Postgres behind.",
+    );
 
     const workLink = screen.getByRole("link", { name: "See selected work" });
     expect(workLink.getAttribute("href")).toBe("#work");
@@ -46,60 +41,5 @@ describe("Hero", () => {
     const cvLink = screen.getByRole("link", { name: "Download CV" });
     expect(cvLink.getAttribute("href")).toBe("/Meinard_Ga_Resume.pdf");
     expect(cvLink.hasAttribute("download")).toBe(true);
-
-    const stackBox = document.querySelector(".hero-stack-box");
-    expect(stackBox?.getAttribute("aria-hidden")).toBeNull();
-    expect(
-      screen.getByRole("img", {
-        name: "The Stack: three layers, interface on top, API in the middle, data at the base.",
-      }),
-    ).toBeDefined();
-  });
-
-  it("hides the placement container when stack is explicitly null", () => {
-    render(<Hero stack={null} />);
-
-    const stackBox = document.querySelector(".hero-stack-box");
-    expect(stackBox?.getAttribute("aria-hidden")).toBe("true");
-  });
-
-  it("renders an optional stack slot inside the placement container", () => {
-    render(
-      <Hero
-        stack={
-          <div role="img" aria-label="The Stack placeholder">
-            Stack
-          </div>
-        }
-      />,
-    );
-
-    const stack = screen.getByRole("img", { name: "The Stack placeholder" });
-    expect(stack.parentElement?.className).toContain("hero-stack-box");
-    expect(stack.parentElement?.getAttribute("aria-hidden")).toBeNull();
-  });
-
-  it("keeps the poster heading visible at t = 0 while holding the portrait for the opening spotlight", () => {
-    document.documentElement.classList.add("js");
-    document.documentElement.dataset.opening = "active";
-
-    render(
-      <Hero
-        stack={
-          <div role="img" aria-label="The Stack">
-            Stack
-          </div>
-        }
-      />,
-    );
-
-    const heading = screen.getByRole("heading", { level: 1 });
-    expect(heading.style.opacity).toBe("");
-    for (const span of heading.querySelectorAll("span")) {
-      expect(span.style.transform).toBe("");
-    }
-
-    const photo = document.querySelector<HTMLElement>("[data-opening-photo]");
-    expect(photo?.style.opacity).toBe("0");
   });
 });
