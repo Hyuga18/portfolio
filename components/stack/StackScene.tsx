@@ -1,13 +1,6 @@
 "use client";
 
-import {
-  memo,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Environment, Lightformer } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
@@ -18,42 +11,41 @@ import {
   loadStackModelParts,
   type StackLayerModels,
   type StackModelPart,
-  type StackPartRole,
 } from "./modelParts";
 import {
-  LAYER_DROP_HEIGHT,
+  createStackMaterials,
+  loadStackTextures,
+  type StackMaterials,
+} from "./materials";
+import {
   SPIN_RAD_PER_S,
   damp,
-  layerDrop,
+  layerOffset,
+  type StackLayerIndex,
 } from "./motion";
 
 export type StackSceneProps = {
   theme: ResolvedTheme;
-  openingT: number;
-  opening: number;
+  /** Layers rest together until the section is in view, then separate. */
+  open: boolean;
+  activeLayer: StackLayerIndex | null;
+  onLayerHover?: (layer: StackLayerIndex | null) => void;
   pointer: { x: number; y: number };
   reducedMotion: boolean;
   onReady?: () => void;
   onError?: () => void;
 };
 
-type RoleMaterials = Record<StackPartRole, THREE.Material>;
-
-const MODEL_EDGE_THRESHOLD_DEG = 34;
-
-type ThemePalette = {
-  accent: string;
-  bg: string;
-};
-
-const FALLBACK_PALETTE: Record<ResolvedTheme, ThemePalette> = {
-  light: { accent: "#1a5968", bg: "#dedad3" },
-  dark: { accent: "#5fc6dc", bg: "#0d0e0e" },
-};
+const LAYERS = [
+  { index: 0, key: "interface" },
+  { index: 1, key: "api" },
+  { index: 2, key: "data" },
+] as const;
 
 const BASE_ROTATION_X = 0.42;
 const BASE_ROTATION_Y = -0.52;
 const POINTER_DAMP_LAMBDA = 4;
+const LAYER_DAMP_LAMBDA = 5;
 const MAX_TILT_Y = 0.3;
 const MAX_TILT_X = 0.1;
 
@@ -62,32 +54,7 @@ function clampPointer(value: number): number {
   return Math.max(-1, Math.min(1, value));
 }
 
-function readThemePalette(theme: ResolvedTheme): ThemePalette {
-  const fallback = FALLBACK_PALETTE[theme];
-  if (typeof document === "undefined" || typeof getComputedStyle !== "function") {
-    return fallback;
-  }
-  const root = document.documentElement;
-  if (root.dataset.theme && root.dataset.theme !== theme) {
-    return fallback;
-  }
-  const styles = getComputedStyle(root);
-  const accent = styles.getPropertyValue("--accent").trim() || fallback.accent;
-  const bg = styles.getPropertyValue("--bg").trim() || fallback.bg;
-  return { accent, bg };
-}
-
-function getLayerY(
-  layer: 0 | 1 | 2,
-  openingT: number,
-  opening: number,
-  reducedMotion: boolean,
-): number {
-  const progress = reducedMotion ? 1 : layerDrop(openingT, layer, opening);
-  return LAYER_REST_Y[layer] + (1 - progress) * LAYER_DROP_HEIGHT;
-}
-
-// Soft, neutral studio light: enough to model the matte forms, no coloured spill.
+// A photo studio in miniature: strip lights overhead so flat metal shows bands, one on each side for the edges.
 const StackEnvironment = memo(function StackEnvironment({
   theme,
 }: {
@@ -95,22 +62,48 @@ const StackEnvironment = memo(function StackEnvironment({
 }) {
   const isDark = theme === "dark";
   return (
-    <Environment key={theme} resolution={64} frames={1}>
+    <Environment key={theme} resolution={256} frames={1}>
+      <color attach="background" args={[isDark ? "#1b1d1f" : "#8f8c87"]} />
+      {/* The layers spin around their own axis, so flat metal always mirrors the area near
+          z = -4. The slanted strip there is what draws the bright band across the platter. */}
+      {[
+        { z: -4.1, depth: 0.4, power: 1.1 },
+        { z: -6.4, depth: 1.2, power: 0.6 },
+        { z: -1.4, depth: 1.8, power: 0.8 },
+      ].map(({ z, depth, power }) => (
+        <Lightformer
+          key={z}
+          form="rect"
+          intensity={(isDark ? 2.6 : 3.6) * power}
+          color="#fffaf2"
+          position={[0, 6, z]}
+          rotation={[Math.PI / 2, 0, 0.5]}
+          scale={[12, depth, 1]}
+        />
+      ))}
       <Lightformer
         form="rect"
-        intensity={isDark ? 0.9 : 1.4}
-        color="#fbf6ee"
-        position={[0, 6, 3]}
-        rotation={[Math.PI / 2.6, 0, 0]}
-        scale={[10, 6, 1]}
+        intensity={isDark ? 0.45 : 0.6}
+        color="#eef2f3"
+        position={[0, 0, 7]}
+        rotation={[0, Math.PI, 0]}
+        scale={[8, 3, 1]}
       />
       <Lightformer
         form="rect"
-        intensity={isDark ? 0.3 : 0.5}
-        color="#e9e3d9"
-        position={[-6, -2, 4]}
-        rotation={[0, Math.PI / 3, 0]}
-        scale={[8, 6, 1]}
+        intensity={isDark ? 2.4 : 2.6}
+        color="#ffffff"
+        position={[6, 2, 2]}
+        rotation={[0, -Math.PI / 2, 0]}
+        scale={[6, 1.2, 1]}
+      />
+      <Lightformer
+        form="rect"
+        intensity={isDark ? 1.4 : 1.6}
+        color="#dfeaf0"
+        position={[-6, 1.5, 3]}
+        rotation={[0, Math.PI / 2, 0]}
+        scale={[7, 1.6, 1]}
       />
     </Environment>
   );
@@ -118,54 +111,23 @@ const StackEnvironment = memo(function StackEnvironment({
 
 const StackLayerParts = memo(function StackLayerParts({
   parts,
-  roleMaterials,
-  bodyEdgeMaterial,
+  materials,
 }: {
   parts: readonly StackModelPart[];
-  roleMaterials: RoleMaterials;
-  bodyEdgeMaterial: THREE.LineBasicMaterial;
+  materials: StackMaterials;
 }) {
-  const bodyEdges = useMemo(
-    () =>
-      parts.map((part) =>
-        part.role === "body"
-          ? new THREE.EdgesGeometry(part.geometry, MODEL_EDGE_THRESHOLD_DEG)
-          : null,
-      ),
-    [parts],
-  );
-
-  useEffect(() => {
-    return () => {
-      for (const edge of bodyEdges) {
-        edge?.dispose();
-      }
-    };
-  }, [bodyEdges]);
-
-  return (
-    <>
-      {parts.map((part, idx) => (
-        <group
-          key={`${part.name}-${idx}`}
-          position={part.position}
-          quaternion={part.quaternion}
-          scale={part.scale}
-        >
-          <mesh
-            geometry={part.geometry}
-            material={roleMaterials[part.role]}
-          />
-          {bodyEdges[idx] && (
-            <lineSegments
-              geometry={bodyEdges[idx]}
-              material={bodyEdgeMaterial}
-            />
-          )}
-        </group>
-      ))}
-    </>
-  );
+  return parts.map((part) => (
+    <mesh
+      key={part.name}
+      geometry={part.geometry}
+      material={materials[part.role]}
+      position={part.position}
+      quaternion={part.quaternion}
+      scale={part.scale}
+      castShadow
+      receiveShadow={part.role !== "screen"}
+    />
+  ));
 });
 
 function ModelReadySignal({ onReady }: { onReady?: () => void }) {
@@ -193,17 +155,18 @@ function ModelReadySignal({ onReady }: { onReady?: () => void }) {
 
 export function StackScene({
   theme,
-  openingT,
-  opening,
+  open,
+  activeLayer,
+  onLayerHover,
   pointer,
   reducedMotion,
   onReady,
   onError,
 }: StackSceneProps) {
   const isDark = theme === "dark";
-  const palette = useMemo(() => readThemePalette(theme), [theme]);
 
   const [models, setModels] = useState<StackLayerModels | null>(null);
+  const [materials, setMaterials] = useState<StackMaterials | null>(null);
   const onErrorRef = useRef(onError);
   useLayoutEffect(() => {
     onErrorRef.current = onError;
@@ -215,9 +178,11 @@ export function StackScene({
       loadStackModelParts(STACK_MODEL_URLS.interface),
       loadStackModelParts(STACK_MODEL_URLS.api),
       loadStackModelParts(STACK_MODEL_URLS.data),
+      loadStackTextures(),
     ])
-      .then(([interfaceParts, apiParts, dataParts]) => {
+      .then(([interfaceParts, apiParts, dataParts, textures]) => {
         if (!cancelled) {
+          setMaterials(createStackMaterials(textures));
           setModels({
             interface: interfaceParts,
             api: apiParts,
@@ -236,76 +201,8 @@ export function StackScene({
     };
   }, []);
 
-  // Matte, in the palette: unglazed ceramic in light mode, graphite in dark mode.
-  // No transmission, clearcoat or emissive, so nothing glows and the pass stays cheap.
-  const materials = useMemo(() => {
-    const lightBody = new THREE.MeshStandardMaterial({
-      color: new THREE.Color("#e9e5de"),
-      roughness: 0.9,
-      metalness: 0,
-      polygonOffset: true,
-      polygonOffsetFactor: 1,
-      polygonOffsetUnits: 1,
-    });
-
-    const lightInset = new THREE.MeshStandardMaterial({
-      color: new THREE.Color("#c4bdb2"),
-      roughness: 0.95,
-      metalness: 0,
-    });
-
-    const lightAccent = new THREE.MeshStandardMaterial({
-      color: new THREE.Color(FALLBACK_PALETTE.light.accent),
-      roughness: 0.8,
-      metalness: 0,
-    });
-
-    const darkBody = new THREE.MeshStandardMaterial({
-      color: new THREE.Color("#4a4d4f"),
-      roughness: 0.88,
-      metalness: 0,
-      polygonOffset: true,
-      polygonOffsetFactor: 1,
-      polygonOffsetUnits: 1,
-    });
-
-    const darkInset = new THREE.MeshStandardMaterial({
-      color: new THREE.Color("#2c2f30"),
-      roughness: 0.95,
-      metalness: 0,
-    });
-
-    const darkAccent = new THREE.MeshStandardMaterial({
-      color: new THREE.Color(FALLBACK_PALETTE.dark.accent),
-      roughness: 0.85,
-      metalness: 0,
-    });
-
-    const lightModelEdges = new THREE.LineBasicMaterial({
-      color: new THREE.Color("#0a0a0a"),
-      transparent: true,
-      opacity: 0.12,
-    });
-
-    const darkModelEdges = new THREE.LineBasicMaterial({
-      color: new THREE.Color("#e7e3dc"),
-      transparent: true,
-      opacity: 0.1,
-    });
-
-    return {
-      lightBody,
-      lightInset,
-      lightAccent,
-      darkBody,
-      darkInset,
-      darkAccent,
-      lightModelEdges,
-      darkModelEdges,
-    };
-  }, []);
-
   useEffect(() => {
+    if (!materials) return;
     return () => {
       for (const material of Object.values(materials)) {
         material.dispose();
@@ -313,17 +210,8 @@ export function StackScene({
     };
   }, [materials]);
 
-  useLayoutEffect(() => {
-    const accent = new THREE.Color(palette.accent);
-    if (isDark) {
-      // Knock the bright dark-mode teal back toward the graphite body so it reads as paint, not light.
-      materials.darkAccent.color.copy(accent).lerp(materials.darkBody.color, 0.45);
-    } else {
-      materials.lightAccent.color.copy(accent);
-    }
-  }, [isDark, materials, palette.accent]);
-
   const rootRef = useRef<THREE.Group>(null);
+  const layerRefs = useRef<Array<THREE.Group | null>>([null, null, null]);
   const spinRef = useRef(0);
   const tiltXRef = useRef(0);
   const tiltYRef = useRef(0);
@@ -353,8 +241,16 @@ export function StackScene({
       return;
     }
 
-    if (openingT >= opening) {
+    if (open) {
       spinRef.current += SPIN_RAD_PER_S * dt;
+    }
+
+    for (const { index } of LAYERS) {
+      const layer = layerRefs.current[index];
+      if (layer) {
+        const target = LAYER_REST_Y[index] + layerOffset(index, open, activeLayer);
+        layer.position.y = damp(layer.position.y, target, LAYER_DAMP_LAMBDA, dt);
+      }
     }
 
     const targetTiltY = clampPointer(pointer.x) * MAX_TILT_Y;
@@ -367,70 +263,49 @@ export function StackScene({
     root.rotation.y = BASE_ROTATION_Y + spinRef.current + tiltYRef.current;
   });
 
-  const modelEdgeMaterial = isDark
-    ? materials.darkModelEdges
-    : materials.lightModelEdges;
-  const roleMaterials = useMemo<RoleMaterials>(
-    () =>
-      isDark
-        ? {
-            body: materials.darkBody,
-            inset: materials.darkInset,
-            accent: materials.darkAccent,
-          }
-        : {
-            body: materials.lightBody,
-            inset: materials.lightInset,
-            accent: materials.lightAccent,
-          },
-    [isDark, materials],
-  );
-
   return (
     <>
       <StackEnvironment theme={theme} />
 
-      <ambientLight intensity={isDark ? 0.45 : 0.55} />
       <directionalLight
-        position={[4.5, 7, 5]}
-        intensity={isDark ? 1.6 : 1.9}
+        position={[3.2, 7, 4]}
+        intensity={isDark ? 1.5 : 2.2}
         color="#fff7ec"
-      />
-      <directionalLight
-        position={[-5, 2, -4]}
-        intensity={isDark ? 0.35 : 0.45}
-        color={isDark ? "#a8a39b" : palette.bg}
+        castShadow
+        shadow-mapSize={[1024, 1024]}
+        shadow-camera-left={-2.6}
+        shadow-camera-right={2.6}
+        shadow-camera-top={2.8}
+        shadow-camera-bottom={-2.8}
+        shadow-camera-near={2}
+        shadow-camera-far={14}
+        shadow-bias={-0.0006}
+        shadow-normalBias={0.012}
+        shadow-radius={3}
       />
 
       <group ref={rootRef}>
-        {models && (
+        {models && materials && (
           <>
-            {/* Layer 0: Interface (top — Blender GLB) */}
-            <group position={[0, getLayerY(0, openingT, opening, reducedMotion), 0]}>
-              <StackLayerParts
-                parts={models.interface}
-                roleMaterials={roleMaterials}
-                bodyEdgeMaterial={modelEdgeMaterial}
-              />
-            </group>
-
-            {/* Layer 1: API (middle — Blender GLB) */}
-            <group position={[0, getLayerY(1, openingT, opening, reducedMotion), 0]}>
-              <StackLayerParts
-                parts={models.api}
-                roleMaterials={roleMaterials}
-                bodyEdgeMaterial={modelEdgeMaterial}
-              />
-            </group>
-
-            {/* Layer 2: Data (bottom — Blender GLB) */}
-            <group position={[0, getLayerY(2, openingT, opening, reducedMotion), 0]}>
-              <StackLayerParts
-                parts={models.data}
-                roleMaterials={roleMaterials}
-                bodyEdgeMaterial={modelEdgeMaterial}
-              />
-            </group>
+            {LAYERS.map(({ index, key }) => (
+              <group
+                key={key}
+                ref={(node) => {
+                  layerRefs.current[index] = node;
+                }}
+                position-y={LAYER_REST_Y[index]}
+                onPointerOver={(event) => {
+                  event.stopPropagation();
+                  onLayerHover?.(index);
+                }}
+                onPointerOut={() => onLayerHover?.(null)}
+              >
+                <StackLayerParts
+                  parts={models[key]}
+                  materials={materials}
+                />
+              </group>
+            ))}
             <ModelReadySignal onReady={onReady} />
           </>
         )}

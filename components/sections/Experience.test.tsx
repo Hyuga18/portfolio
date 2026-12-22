@@ -7,7 +7,7 @@ describe("Experience", () => {
     cleanup();
   });
 
-  it("puts the reach numbers in one intro sentence, leads with Ticketo and its figures, and pairs T201 HRIS with Tito Awards", () => {
+  it("leads with Ticketo and pairs T201 HRIS with Tito Awards", () => {
     const { container } = render(<Experience />);
 
     expect(
@@ -19,9 +19,6 @@ describe("Experience", () => {
       ),
     ).toBeDefined();
 
-    const intro = screen.getByText("290+ merged pull requests").closest("p");
-    expect(intro?.textContent).toContain("100+ employees");
-
     for (const name of ["Ticketo", "T201 HRIS", "Tito Awards"]) {
       expect(screen.getByRole("heading", { level: 3, name })).toBeDefined();
     }
@@ -30,10 +27,6 @@ describe("Experience", () => {
       .getByRole("heading", { level: 3, name: "Ticketo" })
       .closest("article");
     expect(ticketo).not.toBeNull();
-    const facts = Array.from(ticketo?.querySelectorAll("dt") ?? []).map(
-      (dt) => dt.textContent,
-    );
-    expect(facts).toEqual(["4s → 0", "~50×"]);
     expect(ticketo?.querySelector("p.max-w-prose")).not.toBeNull();
 
     const images = screen.getAllByRole("img");

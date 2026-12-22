@@ -5,7 +5,6 @@ import { useSearchParams } from "next/navigation";
 import { Canvas } from "@react-three/fiber";
 import type { ResolvedTheme } from "@/lib/theme";
 import { StackScene } from "@/components/stack/StackScene";
-import { OPENING } from "@/components/stack/motion";
 
 const STATIC_POINTER = { x: 0, y: 0 };
 
@@ -47,14 +46,15 @@ export function StackStillClient() {
       className="fixed inset-0 h-screen w-screen bg-transparent"
     >
       <Canvas
-        camera={{ position: [0, 0.15, 6.8], fov: 36 }}
+        shadows="percentage"
+        camera={{ position: [0, 0.15, 6.8], fov: 42 }}
         gl={{ antialias: true, alpha: true, preserveDrawingBuffer: true }}
         dpr={[1, 2]}
       >
         <StackScene
           theme={theme}
-          openingT={OPENING.desktop}
-          opening={OPENING.desktop}
+          open={false}
+          activeLayer={null}
           pointer={STATIC_POINTER}
           reducedMotion={true}
           onReady={handleReady}

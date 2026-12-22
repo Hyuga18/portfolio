@@ -269,23 +269,6 @@
     }
   }
 
-  html[data-opening="active"] [data-opening-photo] {
-    opacity: 0;
-    transform: translate3d(0, 28px, 0);
-  }
-
-  html[data-opening="active"] [data-opening-still] {
-    opacity: 0;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    html[data-opening="active"] [data-opening-photo],
-    html[data-opening="active"] [data-opening-still] {
-      opacity: 1;
-      transform: none;
-    }
-  }
-
   .btn-line {
     display: inline-flex;
     min-height: 2.75rem;
@@ -323,7 +306,7 @@
     }
   }
 
-  /* Hero plate (Option B): masthead left, portrait right, Stack behind the shoulders.
+  /* Hero plate: masthead left, portrait right, both standing on one base rule.
      Below lg the portrait sits in a band between "Meinard" and "Ga". */
   .hero-plate {
     --hero-pt: 0.5rem;
@@ -342,11 +325,11 @@
 
   .hero-ga {
     display: block;
-    margin-top: calc(var(--hero-fh) - var(--poster-size) * 1.16);
+    margin-top: calc(var(--hero-fh) - var(--poster-size) * 0.96);
   }
 
   .hero-figure {
-    top: calc(var(--hero-pt) + var(--poster-size) * 0.56);
+    top: calc(var(--hero-pt) + var(--poster-size) * 0.76);
     right: 0;
     width: var(--hero-pw);
     height: var(--hero-fh);
@@ -360,20 +343,13 @@
     margin-top: 2rem;
   }
 
-  .hero-stack-box {
-    left: 50%;
-    top: var(--stack-mobile-top);
-    width: var(--stack-mobile-width);
-    aspect-ratio: var(--stack-aspect);
-    translate: -50% var(--stack-lift);
-  }
-
   @media (min-width: 1024px) {
     .hero-plate {
       --hero-pt: 1rem;
       /* Portrait height tracks the text column so the credits rule sits right under the buttons. */
       --hero-pw: min(calc(10vw + 13rem), 23rem);
       min-height: calc(var(--hero-pw) / 0.596);
+      border-bottom: 2px solid var(--ink);
     }
 
     .hero-ga {
@@ -406,11 +382,6 @@
     .hero-credits {
       margin-top: auto;
       max-width: calc(100% - var(--hero-pw) - 3rem);
-    }
-
-    .hero-stack-box {
-      top: var(--stack-desktop-top);
-      width: var(--stack-desktop-width);
     }
   }
 
@@ -453,6 +424,8 @@
   font-weight: 800;
   line-height: 0.86;
   letter-spacing: -0.04em;
+  /* Cancels the side bearing of the first letter so poster type lines up with the text below it. */
+  margin-left: -0.045em;
 }
 
 @utility type-display {

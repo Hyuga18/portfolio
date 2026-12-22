@@ -1,12 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
-  OPENING_KEY,
   createFpsProbe,
-  shouldPlayOpening,
   shouldUseStill,
 } from "./capability";
 
-describe("Stack capability checks and opening rule", () => {
+describe("Stack capability checks", () => {
   it("decides still fallback from reducedMotion, webgl, and deviceMemory", () => {
     expect(shouldUseStill({ reducedMotion: false, webgl: true })).toBe(false);
     expect(
@@ -63,43 +61,5 @@ describe("Stack capability checks and opening rule", () => {
       noisyProbe.tick(t);
     }
     expect(noisyProbe.verdict()).toBe("ok");
-  });
-
-  it("plays the opening once per session and handles null or throwing storage", () => {
-    expect(OPENING_KEY).toBe("opening");
-
-    const store = new Map<string, string>();
-    const fakeStorage = {
-      getItem: (key: string) => store.get(key) ?? null,
-      setItem: (key: string, value: string) => {
-        store.set(key, value);
-      },
-    };
-
-    expect(shouldPlayOpening(fakeStorage)).toBe(true);
-    expect(store.get(OPENING_KEY)).toBe("1");
-    expect(shouldPlayOpening(fakeStorage)).toBe(false);
-
-    expect(shouldPlayOpening(null)).toBe(true);
-
-    const throwingStorage = {
-      getItem: () => {
-        throw new Error("SecurityError");
-      },
-      setItem: () => {
-        throw new Error("QuotaExceededError");
-      },
-    };
-    expect(() => shouldPlayOpening(throwingStorage)).not.toThrow();
-    expect(shouldPlayOpening(throwingStorage)).toBe(true);
-
-    const setOnlyThrowingStorage = {
-      getItem: () => null,
-      setItem: () => {
-        throw new Error("QuotaExceededError");
-      },
-    };
-    expect(() => shouldPlayOpening(setOnlyThrowingStorage)).not.toThrow();
-    expect(shouldPlayOpening(setOnlyThrowingStorage)).toBe(true);
   });
 });

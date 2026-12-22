@@ -68,13 +68,11 @@ describe("Stack GLB model helpers", () => {
     vi.restoreAllMocks();
   });
 
-  it("classifies mesh names into body, inset, and accent roles", () => {
-    expect(classifyPartRole("data_body")).toBe("body");
-    expect(classifyPartRole("data_inset")).toBe("inset");
-    expect(classifyPartRole("data_accent")).toBe("accent");
-    expect(classifyPartRole("API_RING_ACCENT")).toBe("accent");
-    expect(classifyPartRole("Layer_Core_Inset")).toBe("inset");
-    expect(classifyPartRole("unnamed_mesh")).toBe("body");
+  it("reads the material role from the end of the mesh name", () => {
+    expect(classifyPartRole("api_gold")).toBe("gold");
+    expect(classifyPartRole("DATA_PLATTER")).toBe("platter");
+    expect(classifyPartRole("interface_screen")).toBe("screen");
+    expect(classifyPartRole("unnamed_mesh")).toBe("black");
   });
 
   it("extracts mesh parts with baked world transforms without mutating source nodes", () => {
@@ -86,11 +84,11 @@ describe("Stack GLB model helpers", () => {
     const bodyGeo = new THREE.BoxGeometry(1, 1, 1);
     const accentGeo = new THREE.BoxGeometry(0.5, 0.5, 0.5);
     const bodyMesh = new THREE.Mesh(bodyGeo);
-    bodyMesh.name = "data_body";
+    bodyMesh.name = "data_casting";
     bodyMesh.position.set(0.5, 0, 0);
 
     const accentMesh = new THREE.Mesh(accentGeo);
-    accentMesh.name = "data_accent";
+    accentMesh.name = "data_copper";
 
     const helperNode = new THREE.Object3D();
     helperNode.name = "ignored_empty";
@@ -101,14 +99,14 @@ describe("Stack GLB model helpers", () => {
     const parts = extractModelParts(root);
     expect(parts).toHaveLength(2);
 
-    const extractedBody = parts.find((p) => p.name === "data_body");
-    expect(extractedBody?.role).toBe("body");
+    const extractedBody = parts.find((p) => p.name === "data_casting");
+    expect(extractedBody?.role).toBe("casting");
     expect(extractedBody?.geometry).toBe(bodyGeo);
     expect(extractedBody?.position.toArray()).toEqual([2, 2, 3]);
     expect(extractedBody?.scale.toArray()).toEqual([2, 2, 2]);
 
-    const extractedAccent = parts.find((p) => p.name === "data_accent");
-    expect(extractedAccent?.role).toBe("accent");
+    const extractedAccent = parts.find((p) => p.name === "data_copper");
+    expect(extractedAccent?.role).toBe("copper");
     expect(extractedAccent?.geometry).toBe(accentGeo);
     expect(extractedAccent?.position.toArray()).toEqual([0, 0, 0]);
 
@@ -121,7 +119,7 @@ describe("Stack GLB model helpers", () => {
     const spy = vi.spyOn(GLTFLoader.prototype, "loadAsync");
 
     // 1. Concurrent deduplication
-    const fakeGltf = makeFakeGltf("api_body");
+    const fakeGltf = makeFakeGltf("api_pcb");
     spy.mockResolvedValueOnce(fakeGltf);
     const [first, second] = await Promise.all([
       loadStackModelParts("/models/__test-dedupe.glb"),
@@ -129,7 +127,7 @@ describe("Stack GLB model helpers", () => {
     ]);
     expect(spy).toHaveBeenCalledTimes(1);
     expect(first).toBe(second);
-    expect(first[0]?.name).toBe("api_body");
+    expect(first[0]?.name).toBe("api_pcb");
 
     // 2. Cache eviction on failure allows a subsequent retry to succeed
     spy.mockRejectedValueOnce(new Error("network down"));
@@ -137,10 +135,10 @@ describe("Stack GLB model helpers", () => {
       loadStackModelParts("/models/__test-evict.glb"),
     ).rejects.toThrow("network down");
 
-    const retryGltf = makeFakeGltf("api_accent");
+    const retryGltf = makeFakeGltf("api_gold");
     spy.mockResolvedValueOnce(retryGltf);
     const recovered = await loadStackModelParts("/models/__test-evict.glb");
-    expect(recovered[0]?.role).toBe("accent");
+    expect(recovered[0]?.role).toBe("gold");
 
     // 3. Empty GLB rejects and evicts cache
     spy.mockResolvedValueOnce(makeFakeGltf());
@@ -175,27 +173,59 @@ describe("Stack GLB model helpers", () => {
   it.each([
     {
       layer: "interface" as const,
-      expectedNames: ["interface_accent", "interface_body", "interface_inset"],
-      bodyName: "interface_body",
-      expectedWidth: 2.6,
-      expectedDepth: 2.6,
-      expectedHeight: 0.22,
+      expectedNames: [
+        "interface_aluminium",
+        "interface_black",
+        "interface_glass",
+        "interface_lens",
+        "interface_screen",
+        "interface_steel",
+      ],
+      bodyName: "interface_aluminium",
+      expectedWidth: 3.1,
+      expectedDepth: 2.04,
+      expectedHeight: 0.12,
     },
     {
       layer: "api" as const,
-      expectedNames: ["api_accent", "api_body", "api_inset"],
-      bodyName: "api_body",
-      expectedWidth: 2.34,
-      expectedDepth: 2.34,
-      expectedHeight: 0.3,
+      expectedNames: [
+        "api_aluminium",
+        "api_black",
+        "api_board",
+        "api_ceramic",
+        "api_chip",
+        "api_chipmark",
+        "api_ferrite",
+        "api_gold",
+        "api_pcb",
+        "api_spreader",
+        "api_steel",
+        "api_substrate",
+        "api_tin",
+      ],
+      bodyName: "api_pcb",
+      expectedWidth: 3.0,
+      expectedDepth: 1.92,
+      expectedHeight: 0.07,
     },
     {
       layer: "data" as const,
-      expectedNames: ["data_accent", "data_body", "data_inset"],
-      bodyName: "data_body",
-      expectedWidth: 2.3,
-      expectedDepth: 2.3,
-      expectedHeight: 0.58,
+      expectedNames: [
+        "data_aluminium",
+        "data_black",
+        "data_casting",
+        "data_chip",
+        "data_chipmark",
+        "data_copper",
+        "data_flex",
+        "data_gold",
+        "data_platter",
+        "data_steel",
+      ],
+      bodyName: "data_casting",
+      expectedWidth: 3.04,
+      expectedDepth: 2.0,
+      expectedHeight: 0.42,
     },
   ])(
     "ships a valid, Draco-free Blender $layer GLB with unit normals and spec bounds",

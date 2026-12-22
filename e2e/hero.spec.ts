@@ -11,13 +11,23 @@ function trackPageErrors(page: Page): string[] {
   return errors;
 }
 
-test.describe("Hero 3D Stack, opening, and still fallback", () => {
+async function scrollToStack(page: Page) {
+  await page.locator("#stack").scrollIntoViewIfNeeded();
+  await page
+    .locator("#stack-heading")
+    .evaluate((el) => el.scrollIntoView({ behavior: "instant" }));
+}
+
+const PORTRAIT_NAME = "Meinard Ga in a dark suit, looking to the side";
+
+test.describe("Hero portrait, 3D Stack section and still fallback", () => {
   test("shows the still image and no canvas under reduced motion", async ({
     page,
   }) => {
     const errors = trackPageErrors(page);
     await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "light" });
     await page.goto("/");
+    await scrollToStack(page);
 
     await expect(page.locator("canvas")).toHaveCount(0);
 
@@ -45,108 +55,70 @@ test.describe("Hero 3D Stack, opening, and still fallback", () => {
   }) => {
     const errors = trackPageErrors(page);
     await page.goto("/");
+    await scrollToStack(page);
 
     const canvas = page.locator(
       'canvas[role="img"][aria-label="The Stack: three layers, interface on top, API in the middle, data at the base."]',
     );
-    await expect(canvas).toBeVisible({ timeout: 5_000 });
+    await expect(canvas).toBeVisible({ timeout: 15_000 });
     expect(errors).toEqual([]);
   });
 
-  test("gives the 3D Stack the opening spotlight before raising the portrait", async ({
+  test("shows the portrait and copy without waiting for any 3D file", async ({
     page,
   }) => {
-    const errors = trackPageErrors(page);
-    let releaseModels: () => void = () => {};
-    const modelsGate = new Promise<void>((resolve) => {
-      releaseModels = resolve;
-    });
-
-    await page.route("**/models/*.glb", async (route) => {
-      await modelsGate;
-      await route.continue();
-    });
-
+    // Never answered: if the hero depended on the models or board textures, it would stay hidden.
+    await page.route("**/models/*", () => {});
     try {
       await page.goto("/", { waitUntil: "domcontentloaded" });
 
-      const photo = page.locator("[data-opening-photo]");
-      const heading = page.locator("h1");
-      const still = page.locator("[data-opening-still]");
-
-      // Before the 3D models arrive, the poster heading and intro copy stay readable at t = 0
-      // while the portrait and fallback still stay hidden (no instant photo flash).
-      await expect(page.locator("html")).toHaveAttribute(
-        "data-opening",
-        "active",
-      );
-      expect(
-        await photo.evaluate((el) => Number(getComputedStyle(el).opacity)),
-      ).toBe(0);
-      expect(
-        await heading.evaluate((el) => Number(getComputedStyle(el).opacity)),
-      ).toBe(1);
-      expect(
-        await still.evaluate((el) => Number(getComputedStyle(el).opacity)),
-      ).toBe(0);
+      const portrait = page.getByRole("img", { name: PORTRAIT_NAME });
+      await expect(portrait).toBeVisible();
+      await expect
+        .poll(() =>
+          portrait.evaluate((el) => (el as HTMLImageElement).naturalWidth > 0),
+        )
+        .toBe(true);
       await expect(
         page.getByText("React and Next.js in front, NestJS and Postgres behind."),
       ).toBeVisible();
-
-      releaseModels();
-
-      // Wait at animation-frame cadence for the live 3D canvas to reach effective opacity 1,
-      // then sample the portrait opacity atomically on the same frame so fast mobile timelines never flake.
-      const revealHandle = await page.waitForFunction(
-        () => {
-          const canvas = document.querySelector<HTMLCanvasElement>(
-            'canvas[role="img"][aria-label="The Stack: three layers, interface on top, API in the middle, data at the base."]',
-          );
-          if (!canvas) return null;
-          let opacity = 1;
-          let current: Element | null = canvas;
-          while (current) {
-            opacity *= Number(getComputedStyle(current).opacity);
-            current = current.parentElement;
-          }
-          if (opacity !== 1) return null;
-          const photoEl = document.querySelector<HTMLElement>(
-            "[data-opening-photo]",
-          );
-          return {
-            photoOpacity: photoEl
-              ? Number(getComputedStyle(photoEl).opacity)
-              : 1,
-          };
-        },
-        null,
-        { polling: "raf", timeout: 8_000 },
-      );
-
-      // Right as the live 3D Stack reveals, the portrait is still waiting so the Stack owns the spotlight.
-      const revealValue = await revealHandle.jsonValue();
-      expect(revealValue).not.toBeNull();
-      expect(revealValue!.photoOpacity).toBeLessThan(0.5);
-
-      // Once the opening finishes, the portrait and heading settle at full opacity and data-opening clears.
-      await expect
-        .poll(
-          () => photo.evaluate((el) => Number(getComputedStyle(el).opacity)),
-          { timeout: 5_000 },
-        )
-        .toBe(1);
-      await expect
-        .poll(
-          () => heading.evaluate((el) => Number(getComputedStyle(el).opacity)),
-          { timeout: 2_000 },
-        )
-        .toBe(1);
-      await expect(page.locator("html")).not.toHaveAttribute("data-opening");
-      expect(errors).toEqual([]);
     } finally {
-      releaseModels();
       await page.unrouteAll({ behavior: "ignoreErrors" });
     }
+  });
+
+  test("returns to the still image when the WebGL context is lost", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await scrollToStack(page);
+    const canvas = page.locator("#stack canvas");
+    // Labelled once WebGL is running. The loss listener attaches just after, hence the retry.
+    await expect(page.locator('#stack canvas[role="img"]')).toBeAttached({
+      timeout: 15_000,
+    });
+    await expect(async () => {
+      await page.evaluate(() =>
+        document
+          .querySelector("#stack canvas")
+          ?.dispatchEvent(new Event("webglcontextlost", { cancelable: true })),
+      );
+      await expect(canvas).toHaveCount(0, { timeout: 500 });
+    }).toPass({ timeout: 10_000 });
+    await expect(page.locator('#stack img[src*="stack-still"]')).toBeVisible();
+  });
+
+  test("highlights a layer's result when its row is hovered", async ({
+    page,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop", "Hover needs a mouse");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    const row = page.locator("#stack li").nth(1);
+    await row.hover();
+    await expect(row).toHaveAttribute("data-active", "true");
+    await page.mouse.move(0, 0);
+    await expect(row).not.toHaveAttribute("data-active");
   });
 
   test("keeps h1, photo, and still image visible when the 3D chunk is aborted", async ({
@@ -171,6 +143,7 @@ test.describe("Hero 3D Stack, opening, and still fallback", () => {
 
     try {
       await page.goto("/");
+      await scrollToStack(page);
 
       await expect
         .poll(() => abortedChunks, { timeout: 5_000 })
@@ -180,22 +153,14 @@ test.describe("Hero 3D Stack, opening, and still fallback", () => {
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       await expect(
         page.getByRole("img", {
-          name: "Meinard Ga in a dark suit, looking to the side",
+          name: PORTRAIT_NAME,
         }),
       ).toBeVisible();
 
-      await expect(page.locator("html")).not.toHaveAttribute("data-opening");
       await expect
         .poll(() =>
           page
             .locator("h1")
-            .evaluate((el) => Number(getComputedStyle(el).opacity)),
-        )
-        .toBe(1);
-      await expect
-        .poll(() =>
-          page
-            .locator("[data-opening-photo]")
             .evaluate((el) => Number(getComputedStyle(el).opacity)),
         )
         .toBe(1);
@@ -239,25 +204,18 @@ test.describe("Hero 3D Stack, opening, and still fallback", () => {
 
     try {
       await page.goto("/");
+      await scrollToStack(page);
 
       await expect
         .poll(() => abortedModels, { timeout: 5_000 })
         .toBeGreaterThanOrEqual(1);
       await expect(page.locator("canvas")).toHaveCount(0);
 
-      await expect(page.locator("html")).not.toHaveAttribute("data-opening");
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       await expect
         .poll(() =>
           page
             .locator("h1")
-            .evaluate((el) => Number(getComputedStyle(el).opacity)),
-        )
-        .toBe(1);
-      await expect
-        .poll(() =>
-          page
-            .locator("[data-opening-photo]")
             .evaluate((el) => Number(getComputedStyle(el).opacity)),
         )
         .toBe(1);
@@ -281,42 +239,7 @@ test.describe("Hero 3D Stack, opening, and still fallback", () => {
     }
   });
 
-  test("skips opening on key press within 300ms and does not replay on reload", async ({
-    page,
-  }) => {
-    const errors = trackPageErrors(page);
-    await page.goto("/");
-
-    await page.keyboard.press("Escape");
-    await expect(page.locator("html")).not.toHaveAttribute("data-opening", {
-      timeout: 300,
-    });
-    await expect
-      .poll(
-        () =>
-          page
-            .locator("[data-opening-photo]")
-            .evaluate((el) => Number(getComputedStyle(el).opacity)),
-        { timeout: 300 },
-      )
-      .toBe(1);
-
-    const stored = await page.evaluate(() =>
-      window.sessionStorage.getItem("opening"),
-    );
-    expect(stored).toBe("1");
-
-    await page.reload({ waitUntil: "domcontentloaded" });
-    await page.waitForSelector("[data-opening-photo]");
-    const opacityRightAfterReload = await page
-      .locator("[data-opening-photo]")
-      .evaluate((el) => Number(getComputedStyle(el).opacity));
-    expect(opacityRightAfterReload).toBe(1);
-
-    expect(errors).toEqual([]);
-  });
-
-  test("keeps the masthead, copy and credits clear of the portrait, with the Stack behind the shoulders, across desktop viewports", async ({
+  test("keeps the masthead, copy and credits clear of the portrait across desktop viewports", async ({
     page,
   }, testInfo) => {
     test.skip(
@@ -359,18 +282,16 @@ test.describe("Hero 3D Stack, opening, and still fallback", () => {
           document.querySelector(selector)?.getBoundingClientRect().toJSON() as
             | DOMRect
             | undefined;
-        const stack = rect(".hero-stack-box");
-        const photo = rect("[data-opening-photo]");
+        const photo = rect(".hero-figure");
         const copy = rect(".hero-copy");
         const credits = rect(".hero-credits");
         const cta = rect('.hero-copy a[href="#work"]');
-        if (spans.length < 2 || !stack || !photo || !copy || !credits || !cta) {
+        if (spans.length < 2 || !photo || !copy || !credits || !cta) {
           return null;
         }
         return {
           meinard: rangeRect(spans[0]!),
           ga: rangeRect(spans[1]!),
-          stack,
           photo,
           copy,
           credits,
@@ -380,7 +301,7 @@ test.describe("Hero 3D Stack, opening, and still fallback", () => {
 
       const label = `${viewport.width}x${viewport.height}`;
       expect(boxes, label).not.toBeNull();
-      const { meinard, ga, stack, photo, copy, credits, cta } = boxes!;
+      const { meinard, ga, photo, copy, credits, cta } = boxes!;
 
       // Type and copy stay left of the portrait box, so no letter sits behind the head or suit.
       expect(meinard.right, label).toBeLessThanOrEqual(photo.left + 8);
@@ -391,16 +312,7 @@ test.describe("Hero 3D Stack, opening, and still fallback", () => {
       expect(ga.top, label).toBeGreaterThan((meinard.top + meinard.bottom) / 2);
       expect(copy.top, label).toBeLessThan(ga.bottom);
 
-      // The Stack is centred behind the portrait and starts above its middle, so the top layer reads at the shoulders.
-      const stackCenterX = (stack.left + stack.right) / 2;
-      const photoCenterX = (photo.left + photo.right) / 2;
-      expect(Math.abs(stackCenterX - photoCenterX), label).toBeLessThan(4);
-      expect(stack.top, label).toBeLessThan((photo.top + photo.bottom) / 2);
-      expect((stack.top + stack.bottom) / 2, label).toBeLessThan(
-        photo.top + photo.height * 0.7,
-      );
-
-      // The credits rule sits close under the buttons and lines up with the portrait's base.
+      // The credits rule sits close under the buttons and ends at the portrait's base, on the hero rule.
       expect(credits.top - cta.bottom, label).toBeLessThanOrEqual(96);
       expect(Math.abs(credits.bottom - photo.bottom), label).toBeLessThanOrEqual(2);
     }

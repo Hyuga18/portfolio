@@ -4,13 +4,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import type { ResolvedTheme } from "@/lib/theme";
 import { createFpsProbe, type FpsProbe } from "@/components/stack/capability";
+import type { StackLayerIndex } from "@/components/stack/motion";
 import { StackScene } from "@/components/stack/StackScene";
 
-export type HeroStackCanvasProps = {
+export type StackCanvasProps = {
   ariaLabel: string;
   theme: ResolvedTheme;
-  openingT: number;
-  opening: number;
+  open: boolean;
+  activeLayer: StackLayerIndex | null;
+  onLayerHover?: (layer: StackLayerIndex | null) => void;
   reducedMotion: boolean;
   active: boolean;
   onSlowFps: () => void;
@@ -62,16 +64,17 @@ function FpsMonitor({
   return null;
 }
 
-export default function HeroStackCanvas({
+export default function StackCanvas({
   ariaLabel,
   theme,
-  openingT,
-  opening,
+  open,
+  activeLayer,
+  onLayerHover,
   reducedMotion,
   active,
   onSlowFps,
   onReady,
-}: HeroStackCanvasProps) {
+}: StackCanvasProps) {
   const pointer = useMemo(() => ({ x: 0, y: 0 }), []);
   const [canvasEl, setCanvasEl] = useState<HTMLCanvasElement | null>(null);
   const [modelsReady, setModelsReady] = useState(false);
@@ -116,9 +119,10 @@ export default function HeroStackCanvas({
 
   return (
     <Canvas
+      shadows="percentage"
       dpr={[1, 2]}
       frameloop={active ? "always" : "never"}
-      camera={{ position: [0, 0.15, 6.8], fov: 36 }}
+      camera={{ position: [0, 0.15, 6.8], fov: 42 }}
       gl={{ antialias: true, alpha: true, powerPreference: "default" }}
       onCreated={({ gl }) => {
         const canvas = gl.domElement;
@@ -134,8 +138,9 @@ export default function HeroStackCanvas({
       />
       <StackScene
         theme={theme}
-        openingT={openingT}
-        opening={opening}
+        open={open}
+        activeLayer={activeLayer}
+        onLayerHover={onLayerHover}
         pointer={pointer}
         reducedMotion={reducedMotion}
         onReady={handleSceneReady}
