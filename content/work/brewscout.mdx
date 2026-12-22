@@ -1,30 +1,32 @@
 ## The problem
 
-When remote workers or students look for an independent café in Cavite, general map apps rarely answer the practical questions that decide the trip: whether the shop has reliable Wi-Fi and accessible outlets, whether it stays open past 10 PM or 24/7, what a standard latte costs in pesos, and whether the space fits quiet work or a group meetup.
+When remote workers or students look for a café in Cavite, general map apps rarely answer the practical questions that decide the trip: whether the shop has reliable Wi-Fi and outlets, whether it stays open past 10 PM, and what a latte costs in pesos.
 
-Brewscout is a solo project built to answer those questions directly. It maps 50 hand-verified independent cafés across 12 Cavite cities and municipalities, from Tagaytay and Silang down to Dasmariñas, Imus, Bacoor, and Kawit.
+Brewscout is a solo project built to answer those questions directly. It maps 50 cafés across nine Cavite cities and towns, from Tagaytay and Silang down to Dasmariñas, Imus, Bacoor, and Kawit.
 
 ## What I built
 
 The app is an installable Progressive Web App built with Next.js 16 (App Router, Cache Components, Partial Prefetching), React 19, TypeScript, Tailwind CSS, Supabase with PostGIS, and MapLibre GL using OpenFreeMap vector tiles.
 
-- An editorial landing page introduces curated field guides and verified cafés, while a Next.js proxy intercepts older filter query links on `/` and redirects them to `/explore` without breaking static prerendering.
-- The `/explore` route pairs a vector map with synchronized list cards and URL-backed filters for city, amenities, maximum latte price, Manila-time “Open now” status, and browser-geolocation distance sorting backed by PostGIS (`cafes_near`).
-- Every café has a statically prerendered dossier at `/cafe/[slug]` with day-by-day hours, an inspection ledger, attributed photography, and direct links to Google Maps, Waze, and Apple Maps.
-- A three-step ingestion pipeline pulls raw OpenStreetMap records via Overpass, geocodes municipal boundaries, and applies hand-verified CSV dossiers for hours, pricing, tags, and photos.
+- The home page is a list beside a map, and the two stay in step. Every pin is a price tag. Where tags would overlap, the crowded ones shrink to dots.
+- Filters cover open now, good for work, open late, views, lattes at ₱120 or less, town, name, and saved cafés. They live in the URL, so a filtered list can be shared. “Near me” sorts by distance in the browser, and the location is never sent to Brewscout's server.
+- Each café has a prerendered page with its price, hours, what it is good for, directions, and other cafés close by. The map stays loaded while moving between pages.
+- A three-step pipeline imports cafés from OpenStreetMap through Overpass, fills in their towns from boundary data, and loads hours, prices, tags, and photos from a review sheet.
 
-![Brewscout Explorer route showing a synchronized MapLibre GL map of Cavite with clustered café pins, latte price markers, and URL-backed filters](/work/brewscout-explore.jpg)
+The first version opened with a landing page, and on a phone it took about 14 screens of scrolling to reach a café. I merged the landing page and the map into one page, so the first prices and closing times now fit on the first screen.
+
+![Brewscout home page filtered to cafés good for work: ten cafés listed with latte prices and opening hours beside a map of Cavite with red price-tag pins](/work/brewscout-explore.jpg)
 
 ## The hardest part
 
-Keeping static builds fast and keeping unverified data honest were the two main engineering problems.
+Two things were hard: keeping pages fast without letting them go stale, and being honest about where the data came from.
 
-Early on, each statically generated café dossier called a Supabase `is_open_now` RPC during the build. Across 50 cafés, those sequential roundtrips pushed production build times to 33.2 seconds. Moving opening-hours evaluation into a pure TypeScript helper (`computeIsOpenNow`) running against the schedule already returned in the main query cut the 60-page build to 3.2 seconds while handling regular shifts, 24/7 venues, and past-midnight rollovers strictly in `Asia/Manila` time.
+Early on, each prerendered café page called a Supabase `is_open_now` function during the build. Across 50 cafés, those sequential calls pushed production builds to 33.2 seconds. I moved the opening-hours check into a TypeScript helper that uses the schedule already returned by the main query, and the build, 60 pages at the time, dropped to 3.2 seconds. The check handles 24-hour cafés and hours that run past midnight, always in Manila time. It now runs in the visitor's browser and updates every minute, so a cached page can't keep saying “open” after closing time.
 
-Data honesty took a similar pass. Early templates inferred negative statements whenever an amenity tag was missing. I replaced every unverified field with an explicit “Not verified yet” state and locked caldera-view indicators strictly to Tagaytay listings so the directory never invents claims.
+The 50 listings were researched online, and I haven't visited the cafés yet. Each café page says so and shows when its details were last checked. If nobody has recorded whether a café has outlets or parking, the page lists that as not known yet, because a missing tag doesn't mean the answer is no.
 
-![Ruined Project café dossier on Brewscout showing the Field Inspection Ledger with explicit Not verified yet states, Manila-time opening hours, and location map](/work/brewscout-dossier.jpg)
+![Coffee & Beyond café page on Brewscout showing a ₱130 to ₱190 latte, opening hours, a “Not known yet” row, and a note that the details came from the web](/work/brewscout-dossier.jpg)
 
 ## What I'd do next
 
-I plan to keep replacing aggregator photos with direct café-authorized shots or original field photography, expand verified listings across southern and western Cavite, and add a lightweight correction form so changed café hours get re-checked quickly.
+I plan to visit the cafés, starting in Tagaytay, and correct what the web got wrong. 46 of them still need a photo from the café itself or one I take there. After that, I want to add a small correction form so changed hours get fixed quickly, and more cafés across southern and western Cavite.

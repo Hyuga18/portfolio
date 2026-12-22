@@ -63,7 +63,7 @@ export const PROJECTS: readonly Project[] = [
     slug: "brewscout",
     name: "Brewscout",
     summary:
-      "Installable web app for independent cafés in Cavite, with a synchronized map, filters, and 50 hand-checked listings that say when a detail is not verified yet.",
+      "Installable map of 50 cafés in Cavite that puts latte prices and opening hours first, filters for work-friendly spots, and says where its details came from.",
     role: "Full-stack developer",
     team: "Solo project",
     stack: [
@@ -79,7 +79,7 @@ export const PROJECTS: readonly Project[] = [
     layers: ["interface", "api", "data"],
     screenshot: {
       src: "/work/brewscout.jpg",
-      alt: "Brewscout Cavite Coffee Gazetteer landing page featuring Bag of Beans and directory highlights",
+      alt: "Brewscout home page listing 50 cafés in Cavite with latte prices and opening hours, beside a map with red price-tag pins",
       width: 1264,
       height: 790,
     },
